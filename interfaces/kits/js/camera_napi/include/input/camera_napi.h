@@ -575,6 +575,7 @@ static const std::unordered_map<std::string, int32_t> mapApertureEffect = {
 static const std::unordered_map<std::string, int32_t> mapPhotoQualityPrioritization = {
     {"HIGH_QUALITY", 0},
     {"SPEED", 1},
+    {"LOW_QUALITY, 2"},
 };
 
 static const std::unordered_map<std::string, int32_t> mapOISMode = {

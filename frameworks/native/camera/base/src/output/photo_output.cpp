@@ -51,7 +51,8 @@ constexpr uint32_t CAPTURE_TIMEOUT = 1;
 const std::unordered_map<PhotoOutput::PhotoQualityPrioritization, camera_photo_quality_prioritization_t>
     PhotoOutput::g_photoQualityPrioritizationMap_ = {
     {PhotoOutput::PhotoQualityPrioritization::HIGH_QUALITY, OHOS_CAMERA_PHOTO_QUALITY_PRIORITIZATION_HIGH_QUALITY},
-    {PhotoOutput::PhotoQualityPrioritization::SPEED, OHOS_CAMERA_PHOTO_QUALITY_PRIORITIZATION_SPEED}
+    {PhotoOutput::PhotoQualityPrioritization::SPEED, OHOS_CAMERA_PHOTO_QUALITY_PRIORITIZATION_SPEED},
+    {PhotoOutput::PhotoQualityPrioritization::LOW_QUALITY, OHOS_CAMERA_PHOTO_QUALITY_PRIORITIZATION_LOW_QUALITY}
 };
 
 PhotoCaptureSetting::PhotoCaptureSetting()
