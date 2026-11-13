@@ -264,6 +264,8 @@ void MpegManager::AddUserMeta(std::unique_ptr<MediaUserInfo> userInfo)
     DP_CHECK_EXECUTE(!userInfo->interpolationFramePts.empty(),
         userMeta->SetData(INTERPOLATION_FRAME_PTS_KEY, userInfo->interpolationFramePts));
     DP_CHECK_EXECUTE(!userInfo->stageVid.empty(), userMeta->SetData(STAGE_VID_KEY, userInfo->stageVid));
+    DP_CHECK_EXECUTE(userInfo->stageCoverPts > DEFAULT_STAGE_COVER_PTS,
+        userMeta->SetData(LIVE_PHOTO_COVERTIME, userInfo->stageCoverPts));
     mediaManager_->AddUserMeta(userMeta);
 }
 
