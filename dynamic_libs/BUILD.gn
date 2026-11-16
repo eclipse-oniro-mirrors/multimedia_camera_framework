@@ -375,6 +375,7 @@ ohos_shared_library("camera_dynamic_media_manager") {
     "image_framework:image_native",
     "ipc:ipc_core",
     "ipc:ipc_single",
+    "json:nlohmann_json_static",
     "samgr:samgr_proxy",
     "graphic_surface:buffer_handle",
     "graphic_surface:surface",

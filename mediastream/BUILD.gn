@@ -96,6 +96,7 @@ ohos_shared_library("media_stream") {
     "hitrace:hitrace_meter",
     "image_framework:image_native",
     "ipc:ipc_core",
+    "json:nlohmann_json_static",
     "samgr:samgr_proxy",
     "access_token:libtokensetproc_shared",
     "audio_framework:audio_client",
