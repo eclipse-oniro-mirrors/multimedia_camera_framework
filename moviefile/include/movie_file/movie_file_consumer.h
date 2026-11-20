@@ -31,6 +31,7 @@
 #include "unified_pipeline_surface_buffer.h"
 #include "unified_pipeline_video_encoded_buffer.h"
 #include "unified_pipeline_metadata_buffer.h"
+#include "photo_asset_interface.h"
 
 namespace OHOS {
 namespace CameraStandard {
@@ -59,6 +60,7 @@ public:
         int32_t deviceFoldState = 0; // Value from OHOS::Rosen::FoldStatus
         std::string deviceModel = "";
         int32_t cameraPosition = -1; // -1 represents an uninitialized state.
+        std::shared_ptr<PhotoAssetIntf> photoAssetIntf = nullptr;
     };
 
 public:
