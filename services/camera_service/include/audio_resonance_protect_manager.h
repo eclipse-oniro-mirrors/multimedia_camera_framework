@@ -52,7 +52,14 @@ private:
     class AudioRendererChangeListener;
     class MovementListener;
 
+    // Entry on state change: start debounce wait (requires A lock)
     void CheckForMusicNotify();
+    // Dialog condition check incl. 24h rate limit (requires A lock)
+    bool CheckMusicNotifyConditions();
+    // Restart one-shot debounce timer, last trigger wins (requires A lock)
+    void StartDeferredMusicNotify();
+    // Debounce expiry callback: recheck then show dialog off-lock
+    void OnMusicNotifyTimer();
     bool IsMusicSpeakOutput();
     template<typename T>
     void OnStateChanged(const char* tag, T& now, T& lst, T value)
@@ -80,9 +87,6 @@ private:
     static void HallDataCallbackImpl(SensorEvent* event);
     void HandleHallSensorData(SensorEvent* event);
 
-    static constexpr int64_t MUSIC_NOTIFY_INTERVAL_MS = 24*3600*1000; // 24h
-    static constexpr int32_t VOL_LEVEL_TH = 10;
-
     std::mutex registerMutex_;
     std::atomic<bool> audioResProtect_{false};
     std::atomic<int32_t> backCameraCount_{0};
@@ -100,7 +104,10 @@ private:
     int32_t nowAudioDeviceType_ = -1;
     int32_t lstMovementValue_ = -1;
     int32_t nowMovementValue_ = -1;
+    // Guards now*/lst* states, lastMusicNotifyTime_ and deferredNotifyTimerId_
     std::mutex checkForMusicNotifyMutex_;
+    // Debounce timer id (0 = none), guarded by checkForMusicNotifyMutex_
+    uint32_t deferredNotifyTimerId_ = 0;
 
     std::mutex foldStatusListenerMutex_;
     sptr<FoldStatusListener> foldStatusListener_;
