@@ -270,7 +270,11 @@ int32_t AudioVideoMuxer::Release()
     MEDIA_INFO_LOG("AudioVideoMuxer::Release enter");
     CHECK_RETURN_RET_ELOG(muxer_ == nullptr, 0, "muxer_ is nullptr!");
     muxer_ = nullptr;
-    close(fd_);
+    if (photoAssetProxy_ != nullptr) {
+        int32_t ret = photoAssetProxy_->ReleaseVideoFd(fd_);
+        MEDIA_INFO_LOG("AudioVideoMuxer::ReleaseVideoFd ret = %{public}d,fd:%{public}d", ret, fd_);
+    }
+    fd_ = -1;
     return 0;
     // LCOV_EXCL_STOP
 }

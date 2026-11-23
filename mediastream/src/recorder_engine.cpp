@@ -1417,7 +1417,10 @@ void RecorderEngine::CloseMovieFd()
 {
     MEDIA_DEBUG_LOG("RecorderEngine::CloseMovieFd is called, fd is %{public}d", movieVideoFd_);
     if (movieVideoFd_ >= 0) {
-        (void)::close(movieVideoFd_);
+        if (movieFilePhotoAssetProxy_ != nullptr) {
+            int32_t ret = movieFilePhotoAssetProxy_->ReleaseVideoFd(movieVideoFd_);
+            MEDIA_INFO_LOG("CloseMovieFd ret = %{public}d,fd:%{public}d", ret, movieVideoFd_);
+        }
         movieVideoFd_ = -1;
     }
 }
@@ -1426,7 +1429,10 @@ void RecorderEngine::CloseRawFd()
 {
     MEDIA_DEBUG_LOG("RecorderEngine::CloseRawFd is called, fd is %{public}d", rawVideoFd_);
     if (rawVideoFd_ >= 0) {
-        (void)::close(rawVideoFd_);
+        if (movieFilePhotoAssetProxy_ != nullptr) {
+            int32_t ret = movieFilePhotoAssetProxy_->ReleaseVideoFd(rawVideoFd_);
+            MEDIA_INFO_LOG("CloseMovieFd ret = %{public}d,fd:%{public}d", ret, rawVideoFd_);
+        }
         rawVideoFd_ = -1;
     }
 }

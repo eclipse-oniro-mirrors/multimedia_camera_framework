@@ -99,6 +99,16 @@ int32_t PhotoAssetAdapter::GetVideoFd(VideoType videoType)
     return res;
 }
 
+int32_t PhotoAssetAdapter::ReleaseVideoFd(int32_t fd)
+{
+    int32_t res = -1;
+    CHECK_RETURN_RET(!photoAssetProxy_, res);
+    res = photoAssetProxy_->ReleaseVideoFd(fd);
+    CHECK_EXECUTE(res != 0, CameraReportUtils::GetInstance().ReportCameraFail(
+        "PhotoAssetAdapter::ReleaseVideoFd", "Media::PhotoAssetProxy::ReleaseVideoFd"));
+    return res;
+}
+
 int32_t PhotoAssetAdapter::GetUserId()
 {
     return photoAssetProxy_ ? userId_ : -1;

@@ -42,6 +42,7 @@ public:
         sptr<Media::PhotoProxy> editPhotoProxy, sptr<Media::PhotoProxy> srcPhotoProxy, const std::string& editData);
     virtual std::string GetPhotoAssetUri();
     virtual int32_t GetVideoFd(VideoType videoType);
+    virtual int32_t ReleaseVideoFd(int32_t fd) { return -1; }
     virtual void NotifyVideoSaveFinished(VideoType videoType);
     virtual int32_t GetUserId();
     virtual int32_t OpenAsset();

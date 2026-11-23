@@ -115,6 +115,12 @@ int32_t PhotoAssetProxy::GetVideoFd(VideoType videoType)
     return photoAssetIntf_->GetVideoFd(videoType);
 }
 
+int32_t PhotoAssetProxy::ReleaseVideoFd(int32_t fd)
+{
+    CHECK_RETURN_RET_ELOG(photoAssetIntf_ == nullptr, -1, "PhotoAssetProxy::GetVideoFd photoAssetIntf_ is null");
+    return photoAssetIntf_->ReleaseVideoFd(fd);
+}
+
 void PhotoAssetProxy::NotifyVideoSaveFinished(VideoType videoType)
 {
     CHECK_RETURN_ELOG(photoAssetIntf_ == nullptr, "PhotoAssetProxy::NotifyVideoSaveFinished photoAssetIntf_ is null");
