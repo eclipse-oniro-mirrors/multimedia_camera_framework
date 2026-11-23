@@ -488,7 +488,8 @@ int32_t MovieFileControllerVideo::MuxMovieFileStart(
             .isBFrame = movieSettings.isBFrameEnabled,
             .deviceFoldState = static_cast<int32_t>(OHOS::Rosen::DisplayManagerLite::GetInstance().GetFoldStatus()),
             .deviceModel = system::GetParameter("persist.hiviewdfx.priv.sw.model", ""),
-            .cameraPosition = cameraPosition});
+            .cameraPosition = cameraPosition,
+            .photoAssetIntf = photoAssert});
         StartConsumerAndProducer(movieFileConsumer);
         retCode = CamServiceError::CAMERA_OK;
     });

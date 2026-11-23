@@ -37,6 +37,7 @@ public:
         const std::string& editData) override;
     std::string GetPhotoAssetUri() override;
     int32_t GetVideoFd(VideoType videoType) override;
+    int32_t ReleaseVideoFd(int32_t fd) override;
     void NotifyVideoSaveFinished(VideoType videoType) override;
     int32_t GetUserId() override;
     int32_t OpenAsset() override;

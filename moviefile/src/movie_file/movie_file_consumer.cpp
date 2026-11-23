@@ -92,7 +92,10 @@ MovieFileConsumer::~MovieFileConsumer()
         CHECK_RETURN_ELOG(ret != AVCS_ERR_OK, "~MovieFileConsumer muxer_ Stop failed, ret: %{public}d", ret);
     }
     if (movieFileConfig_.fd >= 0) {
-        close(movieFileConfig_.fd);
+        if (movieFileConfig_.photoAssetIntf != nullptr) {
+            int32_t ret = movieFileConfig_.photoAssetIntf->ReleaseVideoFd(movieFileConfig_.fd);
+            MEDIA_INFO_LOG("MovieFileConsumer ret = %{public}d,fd:%{public}d", ret, movieFileConfig_.fd);
+        }
     }
     MEDIA_INFO_LOG("MovieFileConsumer ~MovieFileConsumer done");
 }
