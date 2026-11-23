@@ -14,8 +14,12 @@
  */
 
 #include "audio_resonance_protect_manager.h"
+#include <algorithm>
+#include <cinttypes>
 #include <map>
 #include <parameters.h>
+#include <thread>
+#include <vector>
 #include "audio_resonance_dialog_manager.h"
 #include "audio_errors.h"
 #include "audio_info.h"
@@ -24,6 +28,7 @@
 #include "audio_stream_manager.h"
 #include "audio_system_manager.h"
 #include "camera_device_ability_items.h"
+#include "camera_timer.h"
 #include "camera_util.h"
 #include "display_manager_lite.h"
 #include "ipc_skeleton.h"
@@ -33,6 +38,11 @@
 #include "movement_data_utils.h"
 #endif
 
+namespace {
+static constexpr int64_t MUSIC_NOTIFY_INTERVAL_MS = 24 * 3600 * 1000; // min interval between two dialogs (24h)
+static constexpr uint32_t MUSIC_NOTIFY_DELAY_MS = 1500; // debounce delay before recheck (1.5s)
+static constexpr int32_t VOL_LEVEL_TH = 10;
+}  // namespace
 namespace OHOS {
 namespace CameraStandard {
 using namespace AudioStandard;
@@ -42,6 +52,18 @@ constexpr int32_t DEVICE_STABLE = 2;
 constexpr int32_t POSTURE_INTERVAL = 50000000; // 50ms
 #endif
 
+// Stream usages monitored by audio resonance protection
+static const std::vector<StreamUsage> MONITORED_STREAM_USAGES = {
+    STREAM_USAGE_MUSIC, STREAM_USAGE_VOICE_COMMUNICATION, STREAM_USAGE_VIDEO_COMMUNICATION,
+    STREAM_USAGE_VOICE_MODEM_COMMUNICATION
+};
+ 
+static bool IsMonitoredStreamUsage(StreamUsage streamUsage)
+{
+    return std::find(MONITORED_STREAM_USAGES.begin(), MONITORED_STREAM_USAGES.end(), streamUsage) !=
+           MONITORED_STREAM_USAGES.end();
+}
+ 
 AudioResonanceProtectManager& AudioResonanceProtectManager::GetInstance()
 {
     static AudioResonanceProtectManager instance;
@@ -64,13 +86,31 @@ bool AudioResonanceProtectManager::IsMusicSpeakOutput()
                         static_cast<int32_t>(info->outputDeviceInfo.deviceType_),
                         static_cast<int32_t>(info->rendererInfo.streamUsage));
         if (info->rendererState == RendererState::RENDERER_RUNNING &&
-            info->outputDeviceInfo.deviceType_ == DEVICE_TYPE_SPEAKER /* && streamUsage == STREAM_USAGE_MUSIC */) {
+            info->outputDeviceInfo.deviceType_ == DEVICE_TYPE_SPEAKER &&
+            IsMonitoredStreamUsage(info->rendererInfo.streamUsage)) {
             return true;
         }
     }
     return false;
 }
 
+// Check all dialog conditions incl. 24h rate limit (caller must hold checkForMusicNotifyMutex_)
+bool AudioResonanceProtectManager::CheckMusicNotifyConditions()
+{
+    int64_t currentTime = GetTimestamp();
+    CHECK_RETURN_RET_ILOG(currentTime - lastMusicNotifyTime_ < MUSIC_NOTIFY_INTERVAL_MS,
+                          false, "arpm notify interval ret, elapsed: %{public}" PRId64,
+                          currentTime - lastMusicNotifyTime_);
+    CHECK_RETURN_RET_ILOG(nowHallStatus_ > 0, false, "arpm hall ret: %{public}d", nowHallStatus_);
+    CHECK_RETURN_RET_ILOG(static_cast<int>(nowFoldStatus_) != 1, false, "arpm fold ret: %{public}d", nowFoldStatus_);
+    CHECK_RETURN_RET_ILOG(nowVolLevel_ <= 0, false, "arpm volume ret: %{public}d", nowVolLevel_);
+    CHECK_RETURN_RET_ILOG(!nowRenderRunning_, false, "arpm render ret: %{public}d", nowRenderRunning_);
+    CHECK_RETURN_RET_ILOG(nowMovementValue_ != DEVICE_STABLE, false, "arpm mov ret: %{public}d", nowMovementValue_);
+    CHECK_RETURN_RET_ILOG(!IsMusicSpeakOutput(), false, "arpm music speak output ret");
+    return true;
+}
+ 
+// Entry on state change: debounce with MUSIC_NOTIFY_DELAY_MS instead of showing dialog immediately
 void AudioResonanceProtectManager::CheckForMusicNotify()
 {
     CHECK_RETURN(!audioResProtect_.load() || backCameraCount_.load() <= 0);
@@ -78,17 +118,35 @@ void AudioResonanceProtectManager::CheckForMusicNotify()
     MEDIA_DEBUG_LOG("arpm check: fold[%{public}d] vol[%{public}d] hall[%{public}d] dev[%{public}d] "
                     "render[%{public}d] move[%{public}d]", nowFoldStatus_, nowVolLevel_, nowHallStatus_,
                     nowAudioDeviceType_, nowRenderRunning_, nowMovementValue_);
-    CHECK_RETURN_ILOG(nowHallStatus_ > 0, "arpm hall ret: %{public}d", nowHallStatus_);
-    CHECK_RETURN_ILOG(static_cast<int>(nowFoldStatus_) != 1, "arpm fold ret: %{public}d", nowFoldStatus_);
-    CHECK_RETURN_ILOG(nowVolLevel_ <= 0, "arpm volume ret: %{public}d", nowVolLevel_);
-    CHECK_RETURN_ILOG(!nowRenderRunning_, "arpm render ret: %{public}d", nowRenderRunning_);
-    CHECK_RETURN_ILOG(nowMovementValue_ != DEVICE_STABLE, "arpm movement ret: %{public}d", nowMovementValue_);
-    CHECK_RETURN_ILOG(!IsMusicSpeakOutput(), "arpm music speak output ret");
-    int64_t currentTime = GetTimestamp();
-    CHECK_RETURN_ILOG(currentTime - lastMusicNotifyTime_ < MUSIC_NOTIFY_INTERVAL_MS, "arpm notify interval ret");
-    lastMusicNotifyTime_ = currentTime;
-    MEDIA_INFO_LOG("arpm all conditions satisfied, show dialog");
-    AudioResonanceDialog::GetInstance()->ShowCameraDialog();
+    CHECK_RETURN(!CheckMusicNotifyConditions());
+    StartDeferredMusicNotify();
+}
+ 
+// Restart the one-shot debounce timer, last trigger wins (caller must hold checkForMusicNotifyMutex_)
+void AudioResonanceProtectManager::StartDeferredMusicNotify()
+{
+    // Unregister with a stale id (or 0) is a safe no-op, no extra cleanup needed
+    CameraTimer::GetInstance().Unregister(deferredNotifyTimerId_);
+    deferredNotifyTimerId_ = CameraTimer::GetInstance().Register(
+        [this] { OnMusicNotifyTimer(); }, MUSIC_NOTIFY_DELAY_MS, true);
+    MEDIA_INFO_LOG("arpm conditions satisfied, defer notify check, timerId: %{public}u", deferredNotifyTimerId_);
+}
+ 
+// Debounce expiry callback on CameraTimer shared thread: recheck, then show dialog off-lock
+void AudioResonanceProtectManager::OnMusicNotifyTimer()
+{
+    if (!audioResProtect_.load() || backCameraCount_.load() <= 0) {
+        MEDIA_INFO_LOG("arpm deferred notify cancelled, protect disabled or camera closed");
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(checkForMusicNotifyMutex_);
+        CHECK_RETURN(!CheckMusicNotifyConditions());
+        lastMusicNotifyTime_ = GetTimestamp();
+        MEDIA_INFO_LOG("arpm all conditions satisfied after deferred check, show dialog");
+    }
+    // Long sync IPC: run off the shared timer thread and outside the lock
+    std::thread([] { AudioResonanceDialog::GetInstance()->ShowCameraDialog(); }).detach();
 }
 
 void AudioResonanceProtectManager::RegisterCallbacks(const std::string& cameraId, int32_t cameraPosition)
