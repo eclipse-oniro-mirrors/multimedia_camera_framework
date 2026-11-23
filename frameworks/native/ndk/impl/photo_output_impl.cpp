@@ -547,5 +547,8 @@ Camera_ErrorCode Camera_PhotoOutput::SetAutoAuxiliaryPhotosDeliveryEnabled(
     if (ret == static_cast<int32_t>(CameraErrorCode::PARAM_OUT_OF_RANGE)) {
         return CAMERA_ERROR_PARAM_OUT_OF_RANGE;
     }
+    if (ret == static_cast<int32_t>(InnerErrorCode::CAPABILITY_NOT_SUPPORTED)) {
+        return CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED;
+    }
     return CAMERA_SERVICE_FATAL_ERROR;
 }
