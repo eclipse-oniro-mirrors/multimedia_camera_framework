@@ -91,9 +91,14 @@ int32_t VideoProcessResult::ProcessVideoInfo(const std::string& videoId,
     if (GetMetadataValue(metaData, VideoMetadataKeys::STAGE_VID, stringValue)) {
         userInfo->stageVid = stringValue;
     }
+    double stageCoverPts;
+    if (GetMetadataValue(metaData, VideoMetadataKeys::STAGE_COVER_PTS, stageCoverPts)) {
+        userInfo->stageCoverPts = static_cast<float>(stageCoverPts);
+    }
 
-    DP_INFO_LOG("DPS_VIDEO: scalingFactor: %{public}f, interpolationFramePts: %{public}s, stageVid: %{public}s",
-        userInfo->scalingFactor, userInfo->interpolationFramePts.c_str(), userInfo->stageVid.c_str());
+    DP_INFO_LOG("DPS_VIDEO: scalingFactor: %{public}f, interpolationFramePts: %{public}s, stageVid: %{public}s,"
+        " stageCoverPts: %{public}f", userInfo->scalingFactor, userInfo->interpolationFramePts.c_str(),
+        userInfo->stageVid.c_str(), userInfo->stageCoverPts);
     OnProcessDone(videoId, std::move(userInfo));
     return DP_OK;
 }

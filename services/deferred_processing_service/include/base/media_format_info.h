@@ -22,10 +22,12 @@ namespace OHOS {
 namespace CameraStandard {
 namespace DeferredProcessing {
 constexpr double DEFAULT_SCALING_FACTOR = -1.0;
+constexpr float DEFAULT_STAGE_COVER_PTS = 0;
 struct MediaUserInfo {
     float scalingFactor {DEFAULT_SCALING_FACTOR};
     std::string interpolationFramePts;
     std::string stageVid;
+    float stageCoverPts {DEFAULT_STAGE_COVER_PTS};
 };
 } // namespace DeferredProcessing
 } // namespace CameraStandard
