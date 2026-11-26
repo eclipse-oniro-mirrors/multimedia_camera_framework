@@ -15,6 +15,7 @@
 
 #include "deferred_photo_job.h"
 
+#include "camera_timer.h"
 #include "dp_log.h"
 
 namespace OHOS {
@@ -123,6 +124,10 @@ bool DeferredPhotoJob::Error()
 
 bool DeferredPhotoJob::Delete()
 {
+    DP_CHECK_EXECUTE(timerId_ != INVALID_TIMERID, {
+        DP_INFO_LOG("DPS_TIMER: Stop imageId: %{public}s, timeId: %{public}u", imageId_.c_str(), timerId_);
+        CameraTimer::GetInstance().Unregister(timerId_);
+    });
     SetJobPriority(JobPriority::NONE);
     ResetTimer();
     ChangeStateTo(delete_);
