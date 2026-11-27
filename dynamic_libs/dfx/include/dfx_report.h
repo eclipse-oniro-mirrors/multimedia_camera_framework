@@ -18,12 +18,17 @@
  
 #include <cstdio>
 #include <cinttypes>
+#include <sstream>
+#include <string>
 #include "hilog/log.h"
 #include "hisysevent.h"
 #include "hitrace_meter.h"
  
 namespace OHOS {
 namespace CameraStandard {
+
+static const std::string S_BEHAVIORNAME = "behaviorName:";
+static const std::string S_VALUE = ",value:";
  
 class CameraReportUtils {
 public:
@@ -42,6 +47,9 @@ public:
  
     static void ReportCameraGetNullStr(std::string funcName, std::string useFunc);
     static void ReportCameraFail(std::string funcName, std::string useFunc);
+
+    static void ReportAutoVideoFrameRateEnabled(bool enable, int32_t result);
+    static void ReportSceneFeatureEnabled(int32_t feature, bool isEnable, int32_t result);
 };
 } // namespace CameraStandard
 } // namespace OHOS

@@ -14,6 +14,7 @@
  */
  
 #include "dfx_report.h"
+#include "camera_log.h"
  
 namespace OHOS {
 namespace CameraStandard {
@@ -79,6 +80,37 @@ void CameraReportUtils::ReportCameraFail(std::string funcName, std::string useFu
         HiviewDFX::HiSysEvent::Domain::CAMERA,
         "CAMERA_ERR",
         HiviewDFX::HiSysEvent::EventType::FAULT,
+        "MSG", oss.str());
+}
+
+void CameraReportUtils::ReportAutoVideoFrameRateEnabled(bool enable, int32_t result)
+{
+    MEDIA_DEBUG_LOG("CameraReportUtils::ReportAutoVideoFrameRateEnabled enable: %{public}d result: %{public}d",
+        enable ? 1 : 0, result);
+    std::ostringstream oss;
+    oss << S_BEHAVIORNAME << "AutoVideoFrameRateEnabled"
+        << S_VALUE << (enable ? "1" : "0")
+        << ",result:" << result;
+    HiSysEventWrite(
+        HiviewDFX::HiSysEvent::Domain::CAMERA,
+        "USER_BEHAVIOR",
+        HiviewDFX::HiSysEvent::EventType::BEHAVIOR,
+        "MSG", oss.str());
+}
+
+void CameraReportUtils::ReportSceneFeatureEnabled(int32_t feature, bool isEnable, int32_t result)
+{
+    MEDIA_DEBUG_LOG("CameraReportUtils::ReportSceneFeatureEnabled feature: %{public}d isEnable: %{public}d "
+        "result: %{public}d", feature, isEnable ? 1 : 0, result);
+    std::ostringstream oss;
+    oss << S_BEHAVIORNAME << "SceneFeatureEnabled"
+        << S_VALUE << (isEnable ? "1" : "0")
+        << ",feature:" << feature
+        << ",result:" << result;
+    HiSysEventWrite(
+        HiviewDFX::HiSysEvent::Domain::CAMERA,
+        "USER_BEHAVIOR",
+        HiviewDFX::HiSysEvent::EventType::BEHAVIOR,
         "MSG", oss.str());
 }
  

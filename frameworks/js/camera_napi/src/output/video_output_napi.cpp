@@ -232,7 +232,8 @@ napi_value VideoOutputNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("isRotationSupported", IsRotationSupported),
         DECLARE_NAPI_FUNCTION("setRotation", SetRotation),
         DECLARE_NAPI_FUNCTION("isAutoVideoFrameRateSupported", IsAutoVideoFrameRateSupported),
-        DECLARE_NAPI_FUNCTION("enableAutoVideoFrameRate", EnableAutoVideoFrameRate)
+        DECLARE_NAPI_FUNCTION("enableAutoVideoFrameRate", EnableAutoVideoFrameRate),
+        DECLARE_NAPI_FUNCTION("setAutoVideoFrameRateEnabled", SetAutoVideoFrameRateEnabled)
     };
 
     status = napi_define_class(env, CAMERA_VIDEO_OUTPUT_NAPI_CLASS_NAME, NAPI_AUTO_LENGTH,
@@ -1169,10 +1170,6 @@ napi_value VideoOutputNapi::SetRotation(napi_env env, napi_callback_info info)
 napi_value VideoOutputNapi::IsAutoVideoFrameRateSupported(napi_env env, napi_callback_info info)
 {
     auto result = CameraNapiUtils::GetUndefinedValue(env);
-    if (!CameraNapiSecurity::CheckSystemApp(env)) {
-        MEDIA_ERR_LOG("SystemApi IsAutoVideoFrameRateSupported is called!");
-        return result;
-    }
     MEDIA_DEBUG_LOG("VideoOutputNapi::IsAutoVideoFrameRateSupported is called");
  
     VideoOutputNapi* videoOutputNapi = nullptr;
@@ -1220,6 +1217,30 @@ napi_value VideoOutputNapi::EnableAutoVideoFrameRate(napi_env env, napi_callback
     int32_t retCode = videoOutputNapi->videoOutput_->EnableAutoVideoFrameRate(isEnable);
     if (!CameraNapiUtils::CheckError(env, retCode)) {
         MEDIA_ERR_LOG("VideoOutputNapi::EnableAutoVideoFrameRate fail %{public}d", retCode);
+    }
+    return result;
+}
+
+napi_value VideoOutputNapi::SetAutoVideoFrameRateEnabled(napi_env env, napi_callback_info info)
+{
+    auto result = CameraNapiUtils::GetUndefinedValue(env);
+    MEDIA_INFO_LOG("VideoOutputNapi::SetAutoVideoFrameRateEnabled is called");
+    VideoOutputNapi* videoOutputNapi = nullptr;
+    bool isEnable = false;
+    CameraNapiParamParser jsParamParser(env, info, videoOutputNapi, isEnable);
+    if (!jsParamParser.AssertStatus(PARAMETER_ERROR, "parse parameter occur error")) {
+        MEDIA_ERR_LOG("VideoOutputNapi::SetAutoVideoFrameRateEnabled parse parameter occur error");
+        return result;
+    }
+    if (videoOutputNapi->videoOutput_ == nullptr) {
+        MEDIA_ERR_LOG("VideoOutputNapi::SetAutoVideoFrameRateEnabled get native object fail");
+        CameraNapiUtils::ThrowError(env, PARAMETER_ERROR, "get native object fail");
+        return result;
+    }
+
+    int32_t retCode = videoOutputNapi->videoOutput_->EnableAutoVideoFrameRate(isEnable);
+    if (!CameraNapiUtils::CheckError(env, retCode)) {
+        MEDIA_ERR_LOG("VideoOutputNapi::SetAutoVideoFrameRateEnabled fail %{public}d", retCode);
     }
     return result;
 }

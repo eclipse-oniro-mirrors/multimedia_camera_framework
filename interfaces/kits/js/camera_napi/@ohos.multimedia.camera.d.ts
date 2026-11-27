@@ -5371,6 +5371,26 @@ function getCameraManager(context: Context): CameraManager;
      * @since 12
      */
     enableSceneFeature(type: SceneFeatureType, enabled: boolean): void;
+
+    /**
+     * 使能指定特性，该接口应当在收到对应场景检测回调结果[SceneFeatureDetectionResult]
+     * {@link camera.SceneFeatureDetectionResult}之后调用。
+     *
+     * @param { SceneFeatureType } type - 指定需要开启或关闭的特性。
+     * @param { boolean } enable - true表明开启指定特性，false表明关闭指定特性。
+     * @throws { BusinessError } 801 - Capability not supported. Possible causes:
+     *     <br>1. The hardware does not support the capability.
+     *     <br>2. The chip does not support the capability.
+     *     <br>3. A dependent service feature is not supported.
+     * @throws { BusinessError } 7400103 - Session not config.
+     * @throws { BusinessError } 7400115 - Parameter out of the range. The type value is invalid. Check the
+     *     SceneFeatureType enum for valid values.
+     * @syscap SystemCapability.Multimedia.Camera.Core
+     * @stagemodeonly
+     * @atomicservice [since 26.1.0]
+     * @since 12 dynamic&static
+     */
+    setSceneFeatureEnabled(type: SceneFeatureType, enable: boolean): void;
   }
 
   /**
@@ -5509,10 +5529,12 @@ function getCameraManager(context: Context): CameraManager;
    *
    * @interface PhotoSession
    * @extends AutoDeviceSwitch
+   * @extends SceneDetection [since 26.1.0]
    * @syscap SystemCapability.Multimedia.Camera.Core
    * @since 13
    */
-  interface PhotoSession extends Session, Flash, AutoExposure, Focus, Zoom, ColorManagement, AutoDeviceSwitch {
+  interface PhotoSession extends Session, Flash, AutoExposure, Focus, Zoom, ColorManagement, AutoDeviceSwitch,
+    SceneDetection {
     /**
      * Gets whether the choosed preconfig type can be used to configure photo session.
      * Must choose preconfig type from {@link PreconfigType}.
@@ -5658,6 +5680,21 @@ function getCameraManager(context: Context): CameraManager;
     on(type: 'featureDetection', featureType: SceneFeatureType, callback: AsyncCallback<SceneFeatureDetectionResult>): void;
 
     /**
+     * 监听相机持性检测状态变化。使用callback异步回调。
+     *
+     * @param { SceneFeatureType } featureType - Feature type.
+     * @param { AsyncCallback<SceneFeatureDetectionResult> } callback - Callback used to get the detection result.
+     * @throws { BusinessError } 202 - Not System Application. [since 23 - 26.0.1]
+     * @syscap SystemCapability.Multimedia.Camera.Core
+     * @systemapi [since 23 - 26.0.1]
+     * @publicapi [since 26.1.0]
+     * @atomicservice [since 26.1.0]
+     * @since 23 static
+     * @since 26.1.0 dynamic
+     */
+    onFeatureDetection(featureType: SceneFeatureType, callback: AsyncCallback<SceneFeatureDetectionResult>): void;
+
+    /**
      * Unsubscribes from feature detection result.
      *
      * @param { 'featureDetection' } type - Event type.
@@ -5669,6 +5706,21 @@ function getCameraManager(context: Context): CameraManager;
      * @since 12
      */
     off(type: 'featureDetection', featureType: SceneFeatureType, callback?: AsyncCallback<SceneFeatureDetectionResult>): void;
+
+    /**
+     * 注销监听相机持性检测状态变化。
+     *
+     * @param { SceneFeatureType } featureType - Feature type.
+     * @param { AsyncCallback<SceneFeatureDetectionResult> } [callback] - Callback used to get the detection result.
+     * @throws { BusinessError } 202 - Not System Application. [since 23 - 26.0.1]
+     * @syscap SystemCapability.Multimedia.Camera.Core
+     * @systemapi [since 23 - 26.0.1]
+     * @publicapi [since 26.1.0]
+     * @atomicservice [since 26.1.0]
+     * @since 26.1.0 dynamic
+     * @since 23 static
+     */
+    offFeatureDetection(featureType: SceneFeatureType, callback?: AsyncCallback<SceneFeatureDetectionResult>): void;
 
     /**
      * Subscribes to effect suggestion event callback.
@@ -10278,6 +10330,39 @@ function getCameraManager(context: Context): CameraManager;
      * @since 23 dynamic&static
      */
     getVideoRotation(): ImageRotation
+
+    /**
+     * Determine whether auto frame rate is supported.
+     *
+     * @returns { boolean } Is auto frame rate supported.
+     * @throws { BusinessError } 202 - Not System Application. [since 18 - 26.0.1]
+     * @syscap SystemCapability.Multimedia.Camera.Core
+     * @systemapi [since 18 - 26.0.1]
+     * @publicapi [since 26.1.0]
+     * @atomicservice [since 26.1.0]
+     * @since 18 dynamic
+     * @since 23 static
+     */
+    isAutoVideoFrameRateSupported(): boolean;
+
+    /**
+     * 启用或关闭预览帧动态帧率。
+     *
+     * 启用后视频帧率会根据环境动态调整，若视频帧率配置为60fps，则帧率在[24,60]间变化，
+     * 若帧率为30fps，则帧率在[24,30]间变化。
+     *
+     * @param { boolean } enabled - true表示开启指定特性，false表示关闭指定特性。
+     * @throws { BusinessError } 801 - Capability not supported. Possible causes:
+     *     <br>1. The hardware does not support the capability.
+     *     <br>2. The chip does not support the capability.
+     *     <br>3. A dependent service feature is not supported.
+     * @throws { BusinessError } 7400103 - Session not config.
+     * @syscap SystemCapability.Multimedia.Camera.Core
+     * @stagemodeonly
+     * @atomicservice [since 26.1.0 dynamic]
+     * @since 26.1.0 dynamic&static
+     */
+    setAutoVideoFrameRateEnabled(enabled: boolean): void;
 
     /**
      * Confirm if auto deferred video enhancement is supported in the specific device.

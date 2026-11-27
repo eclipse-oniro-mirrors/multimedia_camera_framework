@@ -16,6 +16,8 @@
 #ifndef OHOS_CAPTURE_SESSION_IMPL_H
 #define OHOS_CAPTURE_SESSION_IMPL_H
 
+#include <memory>
+#include <mutex>
 #include "input/camera_manager.h"
 #include "kits/native/include/camera/camera.h"
 #include "kits/native/include/camera/capture_session.h"
@@ -25,6 +27,7 @@
 #include "video_output_impl.h"
 #include "photo_output_impl.h"
 #include "metadata_output_impl.h"
+#include "scene_detection_impl.h"
 
 struct Camera_CaptureSession {
 public:
@@ -297,7 +300,14 @@ public:
     Camera_ErrorCode LockFocusTracking(Camera_Point focusPoint) const;
 
     Camera_ErrorCode UnlockFocusTracking() const;
+
+    Camera_ErrorCode GetSceneDetection(OH_Camera_SceneDetection** sceneDetection) const;
+
+    Camera_CaptureSession(const Camera_CaptureSession&) = delete;
+    Camera_CaptureSession& operator=(const Camera_CaptureSession&) = delete;
 private:
     OHOS::sptr<OHOS::CameraStandard::CaptureSession> innerCaptureSession_;
+    mutable std::shared_ptr<OH_Camera_SceneDetection> sceneDetection_;
+    mutable std::mutex sceneDetectionMutex;
 };
 #endif // OHOS_CAPTURE_SESSION_IMPL_H

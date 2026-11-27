@@ -280,6 +280,16 @@ const std::vector<napi_property_descriptor> CameraSessionNapi::moon_capture_boos
     DECLARE_NAPI_FUNCTION("enableMoonCaptureBoost", CameraSessionNapi::EnableMoonCaptureBoost)
 };
 
+const std::vector<napi_property_descriptor> CameraSessionNapi::scene_detection_props = {
+    DECLARE_NAPI_FUNCTION("isSceneFeatureSupported", CameraSessionNapi::IsFeatureSupported),
+    DECLARE_NAPI_FUNCTION("setSceneFeatureEnabled", CameraSessionNapi::SetSceneFeatureEnabled)
+};
+
+const std::vector<napi_property_descriptor> CameraSessionNapi::scene_detection_cb_props = {
+    DECLARE_NAPI_FUNCTION("onFeatureDetection", CameraSessionNapi::OnFeatureDetection),
+    DECLARE_NAPI_FUNCTION("offFeatureDetection", CameraSessionNapi::OffFeatureDetection)
+};
+
 const std::vector<napi_property_descriptor> CameraSessionNapi::color_management_props = {
     DECLARE_NAPI_FUNCTION("getSupportedColorSpaces", CameraSessionNapi::GetSupportedColorSpaces),
     DECLARE_NAPI_FUNCTION("getActiveColorSpace", CameraSessionNapi::GetActiveColorSpace),
@@ -1384,8 +1394,9 @@ void CameraSessionNapi::Init(napi_env env)
     napi_value ctorObj;
     std::vector<std::vector<napi_property_descriptor>> descriptors = { camera_process_props, camera_process_sys_props,
         stabilization_props, flash_props, flash_sys_props, auto_exposure_props, focus_props, focus_sys_props,
-        zoom_props, zoom_sys_props, filter_props, macro_props,  moon_capture_boost_props, color_management_props,
-        preconfig_props, camera_output_capability_sys_props, beauty_props, color_style_props };
+        zoom_props, zoom_sys_props, filter_props, macro_props,  moon_capture_boost_props, scene_detection_props,
+        scene_detection_cb_props, color_management_props, preconfig_props, camera_output_capability_sys_props,
+        beauty_props, color_style_props };
     std::vector<napi_property_descriptor> camera_session_props = CameraNapiUtils::GetPropertyDescriptor(descriptors);
     status = napi_define_class(env, CAMERA_SESSION_NAPI_CLASS_NAME, NAPI_AUTO_LENGTH,
                                CameraSessionNapiConstructor, nullptr,
@@ -3719,6 +3730,73 @@ napi_value CameraSessionNapi::IsMoonCaptureBoostSupported(napi_env env, napi_cal
     return result;
 }
 
+napi_value CameraSessionNapi::IsFeatureSupported(napi_env env, napi_callback_info info)
+{
+    MEDIA_DEBUG_LOG("IsFeatureSupported is called");
+    int32_t sceneFeature;
+    CameraSessionNapi* cameraSessionNapi = nullptr;
+    CameraNapiParamParser jsParamParser(env, info, cameraSessionNapi, sceneFeature);
+    CHECK_RETURN_RET_ELOG(!jsParamParser.AssertStatus(INVALID_ARGUMENT, "parse parameter occur error"), nullptr,
+        "CameraSessionNapi::IsFeatureSupported parse parameter occur error");
+    CHECK_RETURN_RET_ELOG(cameraSessionNapi->cameraSession_ == nullptr, nullptr,
+        "CameraSessionNapi::IsFeatureSupported cameraSession is null");
+
+    SceneFeature featureType = static_cast<SceneFeature>(sceneFeature);
+    if (featureType < SceneFeature::FEATURE_ENUM_MIN || featureType >= SceneFeature::FEATURE_ENUM_MAX) {
+        CameraNapiUtils::ThrowError(env, INVALID_ARGUMENT, "scene feature invalid");
+        MEDIA_ERR_LOG("CameraSessionNapi::IsFeatureSupported scene feature invalid");
+        return nullptr;
+    }
+    bool isPublicFeature = static_cast<SceneFeature>(sceneFeature) == SceneFeature::FEATURE_LOW_LIGHT_BOOST;
+    if (!isPublicFeature && !CameraNapiSecurity::CheckSystemApp(env, false)) {
+        MEDIA_ERR_LOG("System api can be invoked only by system applications");
+        return nullptr;
+    }
+
+    napi_value result = nullptr;
+    napi_get_boolean(env,
+        cameraSessionNapi->cameraSession_->IsFeatureSupported(static_cast<SceneFeature>(sceneFeature)), &result);
+    return result;
+}
+
+napi_value CameraSessionNapi::SetSceneFeatureEnabled(napi_env env, napi_callback_info info)
+{
+    MEDIA_DEBUG_LOG("SetSceneFeatureEnabled is called");
+    int32_t sceneFeature;
+    bool isEnable = false;
+    CameraSessionNapi* cameraSessionNapi = nullptr;
+    CameraNapiParamParser jsParamParser(env, info, cameraSessionNapi, sceneFeature, isEnable);
+    CHECK_RETURN_RET_ELOG(!jsParamParser.AssertStatus(INVALID_ARGUMENT, "parse parameter occur error"), nullptr,
+        "CameraSessionNapi::SetSceneFeatureEnabled parse parameter occur error");
+    CHECK_RETURN_RET_ELOG(cameraSessionNapi->cameraSession_ == nullptr, nullptr,
+        "CameraSessionNapi::SetSceneFeatureEnabled cameraSession is null");
+
+    SceneFeature featureType = static_cast<SceneFeature>(sceneFeature);
+    if (featureType < SceneFeature::FEATURE_ENUM_MIN || featureType >= SceneFeature::FEATURE_ENUM_MAX) {
+        CameraNapiUtils::ThrowError(env, PARAM_OUT_OF_RANGE, "scene feature invalid");
+        MEDIA_ERR_LOG("CameraSessionNapi::SetSceneFeatureEnabled scene feature invalid");
+        return nullptr;
+    }
+    bool isPublicFeature = static_cast<SceneFeature>(sceneFeature) == SceneFeature::FEATURE_LOW_LIGHT_BOOST;
+    if (!isPublicFeature && !CameraNapiSecurity::CheckSystemApp(env, false)) {
+        MEDIA_ERR_LOG("System api can be invoked only by system applications");
+        return nullptr;
+    }
+
+    MEDIA_INFO_LOG("CameraSessionNapi::SetSceneFeatureEnabled:%{public}d", static_cast<int32_t>(isEnable));
+    int32_t retCode = cameraSessionNapi->cameraSession_->EnableFeature(
+        static_cast<SceneFeature>(sceneFeature), isEnable);
+    if (retCode == CameraErrorCode::OPERATION_NOT_ALLOWED ||
+        retCode == OHOS::CameraStandard::InnerErrorCode::OPERATION_NOT_ALLOWED_OF_UNSUPPORTED_FEATURE) {
+        CameraNapiUtils::ThrowError(env, CAPABILITY_NOT_SUPPORTED, "Operation not allowed");
+        MEDIA_ERR_LOG("CameraSessionNapi::SetSceneFeatureEnabled Operation not allowed");
+        return nullptr;
+    }
+    CHECK_RETURN_RET(!CameraNapiUtils::CheckError(env, retCode), nullptr);
+
+    return CameraNapiUtils::GetUndefinedValue(env);
+}
+
 napi_value CameraSessionNapi::EnableMoonCaptureBoost(napi_env env, napi_callback_info info)
 {
     if (!CameraNapiSecurity::CheckSystemApp(env)) {
@@ -4561,17 +4639,59 @@ void CameraSessionNapi::UnregisterMoonCaptureBoostCallbackListener(
 void CameraSessionNapi::RegisterFeatureDetectionStatusListener(const std::string& eventName, napi_env env,
     napi_value callback, const std::vector<napi_value>& args, bool isOnce, bool isAsync)
 {
-    MEDIA_ERR_LOG("SystemApi on featureDetectionStatus is called!");
-    CameraNapiUtils::ThrowError(env, CameraErrorCode::NO_SYSTEM_APP_PERMISSION,
-        "System api can be invoked only by system applications");
+    MEDIA_DEBUG_LOG("CameraSessionNapi::RegisterFeatureDetectionStatusListener is called");
+    int32_t featureType = SceneFeature::FEATURE_ENUM_MAX;
+    CameraNapiParamParser jsParamParser(env, args, featureType);
+    CHECK_RETURN_ELOG(!jsParamParser.IsStatusOk(),
+        "CameraSessionNapi::RegisterFeatureDetectionStatusListener Invalid feature type");
+    if (featureType < SceneFeature::FEATURE_ENUM_MIN || featureType >= SceneFeature::FEATURE_ENUM_MAX) {
+        MEDIA_ERR_LOG("CameraSessionNapi::RegisterFeatureDetectionStatusListener scene feature invalid");
+        return;
+    }
+    bool isPublicFeature = featureType == SceneFeature::FEATURE_LOW_LIGHT_BOOST;
+    if (!isPublicFeature && !CameraNapiSecurity::CheckSystemApp(env, false)) {
+        MEDIA_ERR_LOG("System api can be invoked only by system applications");
+        return;
+    }
+    CHECK_RETURN_ELOG(cameraSession_ == nullptr, "cameraSession is null!");
+    if (sceneFeatureDetectionCallback_ == nullptr) {
+        sceneFeatureDetectionCallback_ = std::make_shared<SceneFeatureDetectionCallbackListener>(env);
+        cameraSession_->SetFeatureDetectionStatusCallback(sceneFeatureDetectionCallback_);
+    }
+    if (featureType == SceneFeature::FEATURE_LOW_LIGHT_BOOST) {
+        cameraSession_->LockForControl();
+        cameraSession_->EnableLowLightDetection(true);
+        cameraSession_->UnlockForControl();
+    }
+    sceneFeatureDetectionCallback_->SaveCallbackReference(eventName + std::to_string(featureType), callback, isOnce);
 }
 
 void CameraSessionNapi::UnregisterFeatureDetectionStatusListener(
     const std::string& eventName, napi_env env, napi_value callback, const std::vector<napi_value>& args)
 {
-    MEDIA_ERR_LOG("SystemApi off featureDetectionStatus is called!");
-    CameraNapiUtils::ThrowError(env, CameraErrorCode::NO_SYSTEM_APP_PERMISSION,
-        "System api can be invoked only by system applications");
+    MEDIA_DEBUG_LOG("CameraSessionNapi::UnregisterFeatureDetectionStatusListener is called");
+    CHECK_RETURN_ELOG(cameraSession_ == nullptr, "cameraSession is null!");
+    CHECK_RETURN_ELOG(sceneFeatureDetectionCallback_ == nullptr, "sceneFeatureDetectionCallback_ is null");
+    int32_t featureType = SceneFeature::FEATURE_ENUM_MAX;
+    CameraNapiParamParser jsParamParser(env, args, featureType);
+    CHECK_RETURN_ELOG(!jsParamParser.IsStatusOk(),
+        "CameraSessionNapi::UnregisterFeatureDetectionStatusListener Invalid feature type");
+    if (featureType < SceneFeature::FEATURE_ENUM_MIN || featureType >= SceneFeature::FEATURE_ENUM_MAX) {
+        MEDIA_ERR_LOG("CameraSessionNapi::UnregisterFeatureDetectionStatusListener scene feature invalid");
+        return;
+    }
+    bool isPublicFeature = featureType == SceneFeature::FEATURE_LOW_LIGHT_BOOST;
+    if (!isPublicFeature && !CameraNapiSecurity::CheckSystemApp(env, false)) {
+        MEDIA_ERR_LOG("System api can be invoked only by system applications");
+        return;
+    }
+    sceneFeatureDetectionCallback_->RemoveCallbackRef(eventName + std::to_string(featureType), callback);
+    if (featureType == SceneFeature::FEATURE_LOW_LIGHT_BOOST &&
+        !sceneFeatureDetectionCallback_->IsFeatureSubscribed(SceneFeature::FEATURE_LOW_LIGHT_BOOST)) {
+        cameraSession_->LockForControl();
+        cameraSession_->EnableLowLightDetection(false);
+        cameraSession_->UnlockForControl();
+    }
 }
 
 void CameraSessionNapi::RegisterSessionErrorCallbackListener(const std::string& eventName, napi_env env,
@@ -7063,6 +7183,75 @@ napi_value CameraSessionNapi::GetContrast(napi_env env, napi_callback_info info)
     }
     napi_create_double(env, CameraNapiUtils::FloatToDouble(contrastVal), &result);
     return result;
+}
+
+void SceneFeatureDetectionCallbackListener::OnFeatureDetectionStatusChangedCallbackAsync(
+    SceneFeature feature, FeatureDetectionStatus status) const
+{
+    MEDIA_DEBUG_LOG("SceneFeatureDetectionCallbackListener::OnFeatureDetectionStatusChangedCallbackAsync");
+    auto callbackInfo = std::make_unique<SceneFeatureDetectionStatusCallbackInfo>(
+        feature, status, shared_from_this());
+    SceneFeatureDetectionStatusCallbackInfo *event = callbackInfo.get();
+    auto task = [event]() {
+        auto callbackInfo = reinterpret_cast<SceneFeatureDetectionStatusCallbackInfo*>(event);
+        if (callbackInfo) {
+            auto listener = callbackInfo->listener_.lock();
+            CHECK_EXECUTE(listener != nullptr,
+                listener->OnFeatureDetectionStatusChangedCallback(callbackInfo->feature_, callbackInfo->status_));
+            delete callbackInfo;
+        }
+    };
+    std::unordered_map<std::string, std::string> params = {
+        {"sceneFeature", std::to_string(feature)},
+        {"featureDetectionStatus", std::to_string(status)},
+    };
+    std::string taskName = CameraNapiUtils::GetTaskName(
+        "SceneFeatureDetectionCallbackListener::OnFeatureDetectionStatusChangedCallbackAsync", params);
+    if (napi_ok != napi_send_event(env_, task, napi_eprio_immediate, taskName.c_str())) {
+        MEDIA_ERR_LOG("failed to execute work");
+    } else {
+        callbackInfo.release();
+    }
+}
+
+void SceneFeatureDetectionCallbackListener::OnFeatureDetectionStatusChangedCallback(
+    SceneFeature feature, FeatureDetectionStatus status) const
+{
+    MEDIA_DEBUG_LOG("SceneFeatureDetectionCallbackListener::OnFeatureDetectionStatusChangedCallback");
+    std::string eventName = "featureDetection" + std::to_string(static_cast<int32_t>(feature));
+    std::string eventNameOld = "featureDetectionStatus" + std::to_string(static_cast<int32_t>(feature));
+
+    napi_value result[ARGS_TWO] = { nullptr, nullptr };
+    napi_value retVal;
+    napi_get_undefined(env_, &result[PARAM0]);
+    napi_create_object(env_, &result[PARAM1]);
+
+    napi_value featureNapiValue;
+    napi_create_int32(env_, static_cast<int32_t>(feature), &featureNapiValue);
+    napi_set_named_property(env_, result[PARAM1], "featureType", featureNapiValue);
+
+    napi_value statusValue;
+    napi_get_boolean(env_, status == FeatureDetectionStatus::ACTIVE, &statusValue);
+    napi_set_named_property(env_, result[PARAM1], "detected", statusValue);
+
+    ExecuteCallbackNapiPara callbackNapiPara { .recv = nullptr, .argc = ARGS_TWO, .argv = result, .result = &retVal };
+    ExecuteCallback(eventName, callbackNapiPara);
+    ExecuteCallback(eventNameOld, callbackNapiPara);
+}
+
+void SceneFeatureDetectionCallbackListener::OnFeatureDetectionStatusChanged(
+    SceneFeature feature, FeatureDetectionStatus status)
+{
+    MEDIA_DEBUG_LOG("SceneFeatureDetectionCallbackListener::OnFeatureDetectionStatusChanged feature:%{public}d "
+        "status:%{public}d", static_cast<int32_t>(feature), static_cast<int32_t>(status));
+    OnFeatureDetectionStatusChangedCallbackAsync(feature, status);
+}
+
+bool SceneFeatureDetectionCallbackListener::IsFeatureSubscribed(SceneFeature feature)
+{
+    std::string eventName = "featureDetection" + std::to_string(static_cast<int32_t>(feature));
+    std::string eventNameOld = "featureDetectionStatus" + std::to_string(static_cast<int32_t>(feature));
+    return !IsEmpty(eventName) || !IsEmpty(eventNameOld);
 }
 } // namespace CameraStandard
 } // namespace OHOS

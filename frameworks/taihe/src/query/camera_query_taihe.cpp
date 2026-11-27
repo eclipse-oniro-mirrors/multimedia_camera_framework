@@ -979,17 +979,20 @@ void ColorManagementImpl::SetColorSpace(uintptr_t colorSpace)
 
 bool SceneDetectionQueryImpl::IsSceneFeatureSupported(SceneFeatureType type)
 {
-    CHECK_RETURN_RET_ELOG(!OHOS::CameraStandard::CameraAniSecurity::CheckSystemApp(),
-        false, "SystemApi IsSceneFeatureSupported is called!");
+    OHOS::CameraStandard::SceneFeature feature =
+        static_cast<OHOS::CameraStandard::SceneFeature>(type.get_value());
+    bool isPublicFeature = feature == OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST;
+    CHECK_RETURN_RET_ELOG(!isPublicFeature &&
+        !OHOS::CameraStandard::CameraAniSecurity::CheckSystemApp(false), false,
+        "IsSceneFeatureSupported feature is not public");
     if (isSessionBase_) {
-        CHECK_RETURN_RET_ELOG(captureSessionForSys_ == nullptr,
-            false, "IsSceneFeatureSupported captureSessionForSys_ is null");
-        return captureSessionForSys_->IsFeatureSupported(
-            static_cast<OHOS::CameraStandard::SceneFeature>(type.get_value()));
+        CHECK_RETURN_RET_ELOG(captureSession_ == nullptr, false,
+            "IsSceneFeatureSupported captureSession_ is null");
+        return captureSession_->IsFeatureSupported(feature);
     } else if (isFunctionBase_) {
         CHECK_RETURN_RET_ELOG(cameraAbility_ == nullptr, false,
             "IsSceneFeatureSupported failed, cameraAbility_ is nullptr");
-        return cameraAbility_->IsFeatureSupported(static_cast<OHOS::CameraStandard::SceneFeature>(type.get_value()));
+        return cameraAbility_->IsFeatureSupported(feature);
     } else {
         CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::OPERATION_NOT_ALLOWED, "static binding failed");
         return false;
@@ -1005,6 +1008,39 @@ void SceneDetectionImpl::EnableSceneFeature(SceneFeatureType type, bool enabled)
         static_cast<OHOS::CameraStandard::SceneFeature>(type.get_value()), enabled);
     CHECK_RETURN_ELOG(!CameraUtilsTaihe::CheckError(retCode),
         "SceneDetectionImpl::EnableSceneFeature fail %{public}d", retCode);
+}
+
+void SceneDetectionImpl::SetSceneFeatureEnabled(SceneFeatureType type, bool enabled)
+{
+    int32_t typeValue = type.get_value();
+    if (typeValue < OHOS::CameraStandard::SceneFeature::FEATURE_ENUM_MIN ||
+        typeValue > OHOS::CameraStandard::SceneFeature::FEATURE_ENUM_MAX) {
+        MEDIA_ERR_LOG("SetSceneFeatureEnabled type value is invalid");
+        CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::PARAM_OUT_OF_RANGE,
+            "Parameter out of the range. The type value is invalid. "
+            "Check the SceneFeatureType enum for valid values.");
+        return;
+    }
+    OHOS::CameraStandard::SceneFeature feature =
+        static_cast<OHOS::CameraStandard::SceneFeature>(typeValue);
+    bool isPublicFeature = feature == OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST;
+    CHECK_RETURN_ELOG(!isPublicFeature &&
+        !OHOS::CameraStandard::CameraAniSecurity::CheckSystemApp(false),
+        "SetSceneFeatureEnabled feature is not public");
+    if (captureSession_ == nullptr) {
+        MEDIA_ERR_LOG("SetSceneFeatureEnabled captureSession_ is null");
+        CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::SESSION_NOT_CONFIG, "Session not config");
+        return;
+    }
+    int32_t retCode = captureSession_->EnableFeature(feature, enabled);
+    if (retCode == OHOS::CameraStandard::OPERATION_NOT_ALLOWED ||
+        retCode == OHOS::CameraStandard::InnerErrorCode::OPERATION_NOT_ALLOWED_OF_UNSUPPORTED_FEATURE) {
+        CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::InnerErrorCode::CAPABILITY_NOT_SUPPORTED,
+            "Capability not supported.");
+        return;
+    }
+    CHECK_RETURN_ELOG(!CameraUtilsTaihe::CheckError(retCode),
+        "SceneDetectionImpl::SetSceneFeatureEnabled fail %{public}d", retCode);
 }
 
 bool WhiteBalanceQueryImpl::IsWhiteBalanceModeSupported(WhiteBalanceMode mode)

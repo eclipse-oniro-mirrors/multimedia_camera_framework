@@ -15,9 +15,12 @@
 
 #include "output/video_output.h"
 
+#include <sstream>
+
 #include "camera_log.h"
 #include "camera_manager.h"
 #include "camera_util.h"
+#include "dfx_report.h"
 #include "stream_repeat_callback_stub.h"
 #include "input/camera_device.h"
 #include "input/camera_input.h"
@@ -783,11 +786,12 @@ int32_t VideoOutput::EnableAutoVideoFrameRate(bool enable)
     CHECK_RETURN_RET_ELOG(inputDevice == nullptr, CameraErrorCode::SESSION_NOT_CONFIG,
         "VideoOutput IsAutoVideoFrameRateSupported error!, inputDevice is nullptr");
     bool isSupportedAutoVideoFps = IsAutoVideoFrameRateSupported();
-    CHECK_RETURN_RET_ELOG(!isSupportedAutoVideoFps, CameraErrorCode::INVALID_ARGUMENT,
+    CHECK_RETURN_RET_ELOG(!isSupportedAutoVideoFps, InnerErrorCode::CAPABILITY_NOT_SUPPORTED,
         "VideoOutput::EnableAutoVideoFrameRate does not supported.");
     session->LockForControl();
     session->EnableAutoFrameRate(enable);
     session->UnlockForControl();
+    CHECK_EXECUTE(enable, CameraReportUtils::ReportAutoVideoFrameRateEnabled(enable, CameraErrorCode::SUCCESS));
     return CameraErrorCode::SUCCESS;
     // LCOV_EXCL_STOP
 }

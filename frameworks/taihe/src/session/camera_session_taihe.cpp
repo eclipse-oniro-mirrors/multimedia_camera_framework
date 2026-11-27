@@ -799,8 +799,6 @@ void SessionImpl::OffFeatureDetection(SceneFeatureType featureType_,
 void SessionImpl::RegisterFeatureDetectionStatusListener(const std::string& eventName,
     std::shared_ptr<uintptr_t> callback, bool isOnce)
 {
-    CHECK_RETURN_ELOG(!OHOS::CameraStandard::CameraAniSecurity::CheckSystemApp(),
-        "SystemApi on featureDetection is called!");
     if (featureType_ < OHOS::CameraStandard::SceneFeature::FEATURE_ENUM_MIN ||
         featureType_ >= OHOS::CameraStandard::SceneFeature::FEATURE_ENUM_MAX) {
         CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::INVALID_ARGUMENT, "scene feature invalid");
@@ -811,18 +809,35 @@ void SessionImpl::RegisterFeatureDetectionStatusListener(const std::string& even
     if (featureDetectionCallback_ == nullptr) {
         ani_env *env = get_env();
         featureDetectionCallback_ = std::make_shared<FeatureDetectionStatusCallbackListener>(env);
-        captureSessionForSys_->SetFeatureDetectionStatusCallback(featureDetectionCallback_);
     }
 
-    if (featureType_ == OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST) {
-        captureSessionForSys_->LockForControl();
-        captureSessionForSys_->EnableLowLightDetection(true);
-        captureSessionForSys_->UnlockForControl();
-    }
-    if (featureType_ == OHOS::CameraStandard::SceneFeature::FEATURE_TRIPOD_DETECTION) {
-        captureSessionForSys_->LockForControl();
-        captureSessionForSys_->EnableTripodDetection(true);
-        captureSessionForSys_->UnlockForControl();
+    if (OHOS::CameraStandard::CameraAniSecurity::CheckSystemApp(false)) {
+        CHECK_RETURN_ELOG(captureSessionForSys_ == nullptr,
+            "RegisterFeatureDetectionStatusListener captureSessionForSys_ is null");
+        captureSessionForSys_->SetFeatureDetectionStatusCallback(featureDetectionCallback_);
+        if (featureType_ == OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST) {
+            captureSessionForSys_->LockForControl();
+            captureSessionForSys_->EnableLowLightDetection(true);
+            captureSessionForSys_->UnlockForControl();
+        }
+        if (featureType_ == OHOS::CameraStandard::SceneFeature::FEATURE_TRIPOD_DETECTION) {
+            captureSessionForSys_->LockForControl();
+            captureSessionForSys_->EnableTripodDetection(true);
+            captureSessionForSys_->UnlockForControl();
+        }
+    } else {
+        CHECK_RETURN_ELOG(captureSession_ == nullptr,
+            "RegisterFeatureDetectionStatusListener captureSession_ is null");
+        captureSession_->SetFeatureDetectionStatusCallback(featureDetectionCallback_);
+        if (featureType_ == OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST) {
+            captureSession_->LockForControl();
+            captureSession_->EnableLowLightDetection(true);
+            captureSession_->UnlockForControl();
+        } else {
+            MEDIA_ERR_LOG(
+                "RegisterFeatureDetectionStatusListener scene feature is not open to third-party applications");
+            return;
+        }
     }
     featureDetectionCallback_->SaveCallbackReference(eventName + std::to_string(featureType_), callback, isOnce);
 }
@@ -830,8 +845,6 @@ void SessionImpl::RegisterFeatureDetectionStatusListener(const std::string& even
 void SessionImpl::UnregisterFeatureDetectionStatusListener(
     const std::string& eventName, std::shared_ptr<uintptr_t> callback)
 {
-    CHECK_RETURN_ELOG(!OHOS::CameraStandard::CameraAniSecurity::CheckSystemApp(),
-        "SystemApi off featureDetection is called!");
     CHECK_RETURN_ELOG(featureDetectionCallback_ == nullptr, "featureDetectionCallback_ is null");
     if (featureType_ < OHOS::CameraStandard::SceneFeature::FEATURE_ENUM_MIN ||
         featureType_ >=OHOS::CameraStandard::SceneFeature::FEATURE_ENUM_MAX) {
@@ -842,17 +855,37 @@ void SessionImpl::UnregisterFeatureDetectionStatusListener(
 
     featureDetectionCallback_->RemoveCallbackRef(eventName + std::to_string(featureType_), callback);
 
-    if (featureType_ == OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST &&
-        !featureDetectionCallback_->IsFeatureSubscribed(OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST)) {
-        captureSessionForSys_->LockForControl();
-        captureSessionForSys_->EnableLowLightDetection(false);
-        captureSessionForSys_->UnlockForControl();
-    }
-    if (featureType_ == OHOS::CameraStandard::SceneFeature::FEATURE_TRIPOD_DETECTION &&
-        !featureDetectionCallback_->IsFeatureSubscribed(OHOS::CameraStandard::SceneFeature::FEATURE_TRIPOD_DETECTION)) {
-        captureSessionForSys_->LockForControl();
-        captureSessionForSys_->EnableTripodDetection(false);
-        captureSessionForSys_->UnlockForControl();
+    if (OHOS::CameraStandard::CameraAniSecurity::CheckSystemApp(false)) {
+        CHECK_RETURN_ELOG(captureSessionForSys_ == nullptr,
+            "UnregisterFeatureDetectionStatusListener captureSessionForSys_ is null");
+        if (featureType_ == OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST &&
+            !featureDetectionCallback_->IsFeatureSubscribed(
+                OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST)) {
+            captureSessionForSys_->LockForControl();
+            captureSessionForSys_->EnableLowLightDetection(false);
+            captureSessionForSys_->UnlockForControl();
+        }
+        if (featureType_ == OHOS::CameraStandard::SceneFeature::FEATURE_TRIPOD_DETECTION &&
+            !featureDetectionCallback_->IsFeatureSubscribed(
+                OHOS::CameraStandard::SceneFeature::FEATURE_TRIPOD_DETECTION)) {
+            captureSessionForSys_->LockForControl();
+            captureSessionForSys_->EnableTripodDetection(false);
+            captureSessionForSys_->UnlockForControl();
+        }
+    } else {
+        CHECK_RETURN_ELOG(captureSession_ == nullptr,
+            "UnregisterFeatureDetectionStatusListener captureSession_ is null");
+        if (featureType_ == OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST &&
+            !featureDetectionCallback_->IsFeatureSubscribed(
+                OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST)) {
+            captureSession_->LockForControl();
+            captureSession_->EnableLowLightDetection(false);
+            captureSession_->UnlockForControl();
+        } else {
+            MEDIA_ERR_LOG(
+                "UnregisterFeatureDetectionStatusListener scene feature is not open to third-party applications");
+            return;
+        }
     }
 }
 
@@ -879,9 +912,11 @@ void FeatureDetectionStatusCallbackListener::OnFeatureDetectionStatusChangedCall
             status
         };
         CHECK_EXECUTE(sharePtr != nullptr,
-            sharePtr->ExecuteAsyncCallback(eventName, 0, "Callback is OK", sceneFeatureDetectionResult));
+            sharePtr->ExecuteAsyncCallback<SceneFeatureDetectionResult const&>(eventName, 0, "Callback is OK",
+            sceneFeatureDetectionResult));
         CHECK_EXECUTE(sharePtr != nullptr,
-            sharePtr->ExecuteAsyncCallback(eventNameOld, 0, "Callback is OK", sceneFeatureDetectionResult));
+            sharePtr->ExecuteAsyncCallback<SceneFeatureDetectionResult const&>(eventNameOld, 0, "Callback is OK",
+            sceneFeatureDetectionResult));
     };
     CHECK_RETURN_ELOG(mainHandler_ == nullptr, "callback failed, mainHandler_ is nullptr!");
     mainHandler_->PostTask(task, "OnFeatureDetection", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});

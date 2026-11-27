@@ -112,6 +112,7 @@ public:
     static napi_value SetRotation(napi_env env, napi_callback_info info);
     static napi_value IsAutoVideoFrameRateSupported(napi_env env, napi_callback_info info);
     static napi_value EnableAutoVideoFrameRate(napi_env env, napi_callback_info info);
+    static napi_value SetAutoVideoFrameRateEnabled(napi_env env, napi_callback_info info);
     static napi_value Start(napi_env env, napi_callback_info info);
     static napi_value Stop(napi_env env, napi_callback_info info);
     static napi_value Release(napi_env env, napi_callback_info info);

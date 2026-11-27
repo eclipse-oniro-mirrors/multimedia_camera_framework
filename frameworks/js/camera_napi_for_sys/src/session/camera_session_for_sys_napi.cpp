@@ -125,7 +125,6 @@ const std::vector<napi_property_descriptor> CameraSessionForSysNapi::depth_fusio
 };
 
 const std::vector<napi_property_descriptor> CameraSessionForSysNapi::scene_detection_sys_props = {
-    DECLARE_NAPI_FUNCTION("isSceneFeatureSupported", CameraSessionForSysNapi::IsFeatureSupported),
     DECLARE_NAPI_FUNCTION("enableSceneFeature", CameraSessionForSysNapi::EnableFeature)
 };
 
@@ -1145,22 +1144,6 @@ napi_value CameraSessionForSysNapi::EnableDepthFusion(napi_env env, napi_callbac
         return nullptr;
     }
     return CameraNapiUtils::GetUndefinedValue(env);
-}
-
-napi_value CameraSessionForSysNapi::IsFeatureSupported(napi_env env, napi_callback_info info)
-{
-    MEDIA_DEBUG_LOG("IsFeatureSupported is called");
-    int32_t sceneFeature;
-    CameraSessionForSysNapi* cameraSessionForSysNapi = nullptr;
-    CameraNapiParamParser jsParamParser(env, info, cameraSessionForSysNapi, sceneFeature);
-    CHECK_RETURN_RET_ELOG(!jsParamParser.AssertStatus(INVALID_ARGUMENT, "parse parameter occur error"), nullptr,
-        "CameraSessionForSysNapi::IsFeatureSupported parse parameter occur error");
-
-    napi_value result = nullptr;
-    napi_get_boolean(env,
-        cameraSessionForSysNapi->cameraSessionForSys_->IsFeatureSupported(static_cast<SceneFeature>(sceneFeature)),
-        &result);
-    return result;
 }
 
 napi_value CameraSessionForSysNapi::EnableFeature(napi_env env, napi_callback_info info)
@@ -2325,8 +2308,9 @@ void CameraSessionForSysNapi::Init(napi_env env)
         filter_props, macro_props,  moon_capture_boost_props, color_management_props, preconfig_props,
         CameraSessionForSysNapi::camera_output_capability_sys_props, CameraSessionForSysNapi::beauty_sys_props,
         CameraSessionForSysNapi::color_effect_sys_props, CameraSessionForSysNapi::depth_fusion_sys_props,
-        CameraSessionForSysNapi::manual_focus_sys_props, CameraSessionForSysNapi::scene_detection_sys_props,
-        color_style_props, CameraSessionForSysNapi::imaging_mode_sys_props };
+        CameraSessionForSysNapi::manual_focus_sys_props, scene_detection_props, scene_detection_cb_props,
+        CameraSessionForSysNapi::scene_detection_sys_props, color_style_props,
+        CameraSessionForSysNapi::imaging_mode_sys_props };
     std::vector<napi_property_descriptor> camera_session_props = CameraNapiUtils::GetPropertyDescriptor(descriptors);
     status = napi_define_class(env, CAMERA_SESSION_NAPI_CLASS_NAME, NAPI_AUTO_LENGTH,
                                CameraSessionNapiForSysConstructor, nullptr,

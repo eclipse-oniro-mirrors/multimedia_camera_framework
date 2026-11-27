@@ -235,6 +235,7 @@ public:
     explicit SceneDetectionImpl() {}
     virtual ~SceneDetectionImpl() = default;
     void EnableSceneFeature(SceneFeatureType type, bool enabled);
+    void SetSceneFeatureEnabled(SceneFeatureType type, bool enabled);
 };
 
 class WhiteBalanceQueryImpl : virtual public SessionBase {

@@ -22,6 +22,7 @@
 #include "surface_utils.h"
 #include "test_token.h"
 #include "capture_session_impl.h"
+#include "video_output_impl.h"
 using namespace testing::ext;
 
 namespace OHOS {
@@ -744,6 +745,103 @@ HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_017, TestSize.L
     EXPECT_EQ(OH_VideoOutput_Release(videoOutput), CAMERA_OK);
     EXPECT_EQ(OH_CameraInput_Release(cameraInput), CAMERA_OK);
     EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
+}
+
+/*
+ * Feature: Framework
+ * Function: IsAutoVideoFrameRateSupported
+ * SubFunction: NA
+ * FunctionPoints: NA
+ * EnvConditions: NA
+ * CaseDescription: Test IsAutoVideoFrameRateSupported with abnormal branch
+ */
+HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_018, TestSize.Level0)
+{
+    EXPECT_FALSE(OH_VideoOutput_IsAutoVideoFrameRateSupported(nullptr));
+    Camera_VideoOutput* videoOutput = CreateVideoOutput();
+    ASSERT_NE(videoOutput, nullptr);
+    EXPECT_FALSE(OH_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+    EXPECT_EQ(OH_VideoOutput_Release(videoOutput), CAMERA_OK);
+}
+
+/*
+ * Feature: Framework
+ * Function: SetAutoVideoFrameRateEnabled
+ * SubFunction: NA
+ * FunctionPoints: NA
+ * EnvConditions: NA
+ * CaseDescription: Test SetAutoVideoFrameRateEnabled with abnormal branch
+ */
+HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_019, TestSize.Level0)
+{
+    Camera_ErrorCode ret = OH_VideoOutput_SetAutoVideoFrameRateEnabled(nullptr, true);
+    EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
+    Camera_VideoOutput* videoOutput = CreateVideoOutput();
+    ASSERT_NE(videoOutput, nullptr);
+    ret = OH_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true);
+    EXPECT_NE(ret, CAMERA_OK);
+    EXPECT_EQ(OH_VideoOutput_Release(videoOutput), CAMERA_OK);
+}
+
+/*
+ * Feature: Framework
+ * Function: IsAutoVideoFrameRateSupported and SetAutoVideoFrameRateEnabled
+ * SubFunction: NA
+ * FunctionPoints: NA
+ * EnvConditions: NA
+ * CaseDescription: Test the auto video frame rate interfaces when the session is committed
+ */
+HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_020, TestSize.Level0)
+{
+    Camera_CaptureSession* captureSession = nullptr;
+    Camera_ErrorCode ret = OH_CameraManager_CreateCaptureSession(cameraManager, &captureSession);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(captureSession, nullptr);
+    ret = OH_CaptureSession_SetSessionMode(captureSession, NORMAL_VIDEO);
+    EXPECT_EQ(ret, CAMERA_OK);
+    Camera_Input *cameraInput = nullptr;
+    ret = OH_CameraManager_CreateCameraInput(cameraManager, cameraDevice, &cameraInput);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(cameraInput, nullptr);
+    EXPECT_EQ(CameraNdkCommon::DisMdmOpenCheck(cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Open(cameraInput), CAMERA_OK);
+    Camera_VideoOutput* videoOutput = CreateVideoOutput();
+    ASSERT_NE(videoOutput, nullptr);
+    EXPECT_EQ(OH_CaptureSession_BeginConfig(captureSession), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddInput(captureSession, cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddVideoOutput(captureSession, videoOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_CommitConfig(captureSession), CAMERA_OK);
+
+    bool isSupported = OH_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput);
+    Camera_ErrorCode expectedRet = isSupported ? CAMERA_OK : CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED;
+    ret = OH_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true);
+    EXPECT_EQ(ret, expectedRet);
+    ret = OH_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, false);
+    EXPECT_EQ(ret, expectedRet);
+
+    EXPECT_EQ(OH_VideoOutput_Release(videoOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Release(cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
+}
+
+/*
+ * Feature: Framework
+ * Function: IsAutoVideoFrameRateSupported and SetAutoVideoFrameRateEnabled
+ * SubFunction: NA
+ * FunctionPoints: NA
+ * EnvConditions: NA
+ * CaseDescription: Test the auto video frame rate interfaces when the inner video output is nullptr
+ */
+HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_021, TestSize.Level0)
+{
+    Camera_VideoOutput* videoOutput = CreateVideoOutput();
+    ASSERT_NE(videoOutput, nullptr);
+    auto innerVideoOutput = videoOutput->innerVideoOutput_;
+    videoOutput->innerVideoOutput_ = nullptr;
+    EXPECT_FALSE(OH_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+    EXPECT_EQ(OH_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true), CAMERA_SERVICE_FATAL_ERROR);
+    videoOutput->innerVideoOutput_ = innerVideoOutput;
+    EXPECT_EQ(OH_VideoOutput_Release(videoOutput), CAMERA_OK);
 }
 } // CameraStandard
 } // OHOS

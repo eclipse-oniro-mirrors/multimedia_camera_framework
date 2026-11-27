@@ -24,7 +24,7 @@ namespace Ani {
 namespace Camera {
 using namespace OHOS;
 using namespace ohos::multimedia::camera;
-class PhotoSessionForSysImpl : public PhotoSessionImpl, public SceneDetectionImpl, public ColorEffectImpl,
+class PhotoSessionForSysImpl : public PhotoSessionImpl, public ColorEffectImpl,
                                public BeautyImpl, public EffectSuggestionImpl, public DepthFusionImpl,
                                public ImagingModeImpl {
 public:

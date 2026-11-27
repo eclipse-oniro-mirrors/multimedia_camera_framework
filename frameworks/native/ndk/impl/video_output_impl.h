@@ -55,6 +55,10 @@ public:
 
     Camera_ErrorCode GetVideoRotation(int32_t imageRotation, Camera_ImageRotation* cameraImageRotation);
 
+    bool IsAutoVideoFrameRateSupported() const;
+
+    Camera_ErrorCode SetAutoVideoFrameRateEnabled(bool enable);
+
 private:
     OHOS::sptr<OHOS::CameraStandard::VideoOutput> innerVideoOutput_;
 };

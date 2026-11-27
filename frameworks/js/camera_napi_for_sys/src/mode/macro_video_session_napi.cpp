@@ -48,7 +48,8 @@ void MacroVideoSessionNapi::Init(napi_env env)
     std::vector<std::vector<napi_property_descriptor>> descriptors = { camera_process_props,
         CameraSessionForSysNapi::camera_process_sys_props, flash_props, CameraSessionForSysNapi::flash_sys_props,
         auto_exposure_props, focus_props, CameraSessionForSysNapi::focus_sys_props, zoom_props,
-        CameraSessionForSysNapi::zoom_sys_props, color_effect_sys_props, scene_detection_sys_props, stabilization_props,
+        CameraSessionForSysNapi::zoom_sys_props, color_effect_sys_props,
+        scene_detection_props, scene_detection_cb_props, scene_detection_sys_props, stabilization_props,
         manual_focus_sys_props, color_management_props, focus_tracking_normal_props };
 
     std::vector<napi_property_descriptor> macro_video_session_props =

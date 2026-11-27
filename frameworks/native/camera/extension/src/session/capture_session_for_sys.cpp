@@ -545,15 +545,6 @@ int32_t CaptureSessionForSys::EnableStageBoost(bool isEnable)
     return CameraErrorCode::SUCCESS;
 }
 
-void CaptureSessionForSys::SetFeatureDetectionStatusCallback(std::shared_ptr<FeatureDetectionStatusCallback> callback)
-{
-    // LCOV_EXCL_START
-    std::lock_guard<std::mutex> lock(sessionCallbackMutex_);
-    featureDetectionStatusCallback_ = callback;
-    return;
-    // LCOV_EXCL_STOP
-}
-
 void CaptureSessionForSys::SetEffectSuggestionCallback(
     std::shared_ptr<EffectSuggestionCallback> effectSuggestionCallback)
 {

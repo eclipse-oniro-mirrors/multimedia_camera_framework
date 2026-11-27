@@ -157,14 +157,6 @@ public:
 
     
 
-    /**
-     * @brief Set the feature detection status callback.
-     * which will be called when there is feature detection state change.
-     *
-     * @param The FeatureDetectionStatusCallback pointer.
-     */
-    void SetFeatureDetectionStatusCallback(std::shared_ptr<FeatureDetectionStatusCallback> callback);
-
     void SetEffectSuggestionCallback(std::shared_ptr<EffectSuggestionCallback> effectSuggestionCallback);
 
     /**
