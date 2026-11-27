@@ -18,6 +18,7 @@
 
 #include <unordered_set>
 
+#include "base/native_buffer.h"
 #include "basic_definitions.h"
 #include "deferred_video_job.h"
 #include "enable_shared_create.h"

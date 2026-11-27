@@ -139,6 +139,7 @@ common_external_deps = [
   "samgr:samgr_proxy",
   "window_manager:libdm_lite",
   "drivers_interface_camera:libbuffer_producer_sequenceable_1.0",
+  "hdf_core:libhdi",
 ]
 
 ohos_shared_library("camera_framework") {

@@ -49,6 +49,7 @@ ohos_shared_library("camera_dynamic_medialibrary") {
     "c_utils:utils",
     "data_share:datashare_common",
     "data_share:datashare_consumer",
+    "hdf_core:libhdi",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "hitrace:hitrace_meter",
@@ -106,6 +107,7 @@ ohos_shared_library("camera_dynamic_picture") {
 
   external_deps = [
     "c_utils:utils",
+    "hdf_core:libhdi",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "hitrace:hitrace_meter",

@@ -53,11 +53,14 @@ public:
 #else
     std::shared_ptr<Media::Picture> GetPicture() const;
 #endif
+    std::vector<sptr<HDI::Base::NativeBuffer>> DecodeMovingPhotoCover(const std::vector<std::string>& paths) override;
 private:
     // Keep the order of members in this class, the bottom member will be destroyed first
     std::shared_ptr<Media::Picture> picture_;
     std::shared_ptr<Media::AuxiliaryPicture> gainPixelMap_;
     std::shared_ptr<Media::AuxiliaryPicture> depthPixelMap_;
+    static std::vector<sptr<HDI::Base::NativeBuffer>> CreateCoverBuffers(
+        const std::shared_ptr<PixelMap>& mainPixelMap, const std::shared_ptr<PixelMap>& gainmapPixelMap);
     static bool ResizeLcd(int32_t& width, int32_t& height);
     static std::shared_ptr<PixelMap> CopyPixelMapSource(std::shared_ptr<PixelMap> pixelMap);
     static bool IsYuvPixelMap(std::shared_ptr<PixelMap> pixelMap);

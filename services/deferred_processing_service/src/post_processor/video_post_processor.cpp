@@ -23,9 +23,11 @@
 #include "hdf_device_class.h"
 #include "iproxy_broker.h"
 #include "iservmgr_hdi.h"
+#include "picture_proxy.h"
 #include "v1_5/ivideo_process_service.h"
 #include "v1_1/types.h"
 #include <memory>
+#include <utility>
 
 namespace OHOS {
 namespace CameraStandard {

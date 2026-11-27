@@ -526,6 +526,24 @@ void CameraServerPhotoProxy::SetHighQuality(bool isHigh)
     isHighQuality_ = isHigh;
 }
 
+void CameraServerPhotoProxy::SetMovingPhotoOperation(const Media::MovingPhotoOperation& movingPhotoOperation)
+{
+    // LCOV_EXCL_START
+    MEDIA_DEBUG_LOG("%{public}s set value: %{public}d", __FUNCTION__,
+        movingPhotoOperation.supportLuminanceTransfer);
+    movingPhotoOperation_.supportLuminanceTransfer = movingPhotoOperation.supportLuminanceTransfer;
+    // LCOV_EXCL_STOP
+}
+
+Media::MovingPhotoOperation CameraServerPhotoProxy::GetMovingPhotoOperation()
+{
+    // LCOV_EXCL_START
+    MEDIA_DEBUG_LOG("%{public}s get value: %{public}d", __FUNCTION__,
+        movingPhotoOperation_.supportLuminanceTransfer);
+    return movingPhotoOperation_;
+    // LCOV_EXCL_STOP
+}
+
 CameraServerPhotoProxy& CameraServerPhotoProxy::operator=(const CameraServerPhotoProxy& rhs)
 {
     if (this != &rhs) {
@@ -556,6 +574,7 @@ CameraServerPhotoProxy& CameraServerPhotoProxy::operator=(const CameraServerPhot
     stageVideoTaskStatus_ = rhs.stageVideoTaskStatus_;
     isVideo_ = rhs.isVideo_;
     videoEnhancementType_ = rhs.videoEnhancementType_;
+    movingPhotoOperation_ = rhs.movingPhotoOperation_;
 
     return *this;
 }

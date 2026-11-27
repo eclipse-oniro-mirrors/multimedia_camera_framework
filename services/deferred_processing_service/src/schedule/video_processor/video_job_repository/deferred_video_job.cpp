@@ -23,6 +23,7 @@ DeferredVideoJob::DeferredVideoJob(const std::string& videoId, std::unique_ptr<V
     : videoId_(videoId), info_(std::move(info)), createTime_(GetSteadyNow())
 {
     DP_CHECK_EXECUTE(!info_->GetMoviePath().empty(), type_ = VideoJobType::MOVIE);
+    DP_CHECK_EXECUTE(!info_->GetSrcImagePaths().empty(), type_ = VideoJobType::LIVE_PHOTO);
     DP_INFO_LOG("videoId: %{public}s, type: %{public}d", videoId_.c_str(), type_);
 }
 

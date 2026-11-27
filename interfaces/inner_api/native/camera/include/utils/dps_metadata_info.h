@@ -36,6 +36,7 @@ const char* const DEFERRED_PROCESSING_TYPE_KEY = "deferredProcessingType";
 const char* const DPS_PHOTO_COMPRESSION_QUALITY_KEY = "OHOS_PHOTO_COMPRESSION_QUALITY";
 const char* const DPS_LOCAL_IMAGE_ENHANCE_FLAG_KEY = "localImageEnhanceFlag";
 const char* const DEFERRED_IMAGE_PROCESS_TYPE_KEY = "imageProcessType";
+const char* const SUPPORT_LUMINANCE_TRANSFER = "supportLuminanceTransfer";
 
 enum DeferredProcessingType {
     DPS_BACKGROUND = 0,

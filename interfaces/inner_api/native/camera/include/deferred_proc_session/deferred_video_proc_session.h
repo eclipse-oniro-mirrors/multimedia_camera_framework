@@ -28,6 +28,7 @@
 #include "camera_service_proxy.h"
 #include "ipc_file_descriptor.h"
 #include "deferred_type.h"
+#include "dps_metadata_info.h"
 
 namespace OHOS {
 namespace CameraStandard {
@@ -57,6 +58,9 @@ public:
         const std::string& temp2Path);
     void AddVideo(const std::string& videoId, const std::vector<std::string>& srcPaths, const std::string& temp1Path,
         const std::string& temp2Path, const std::string& editPath);
+    void AddVideo(const std::string& videoId, const std::vector<std::string>& srcPaths,
+        const std::vector<std::string>& srcImagePaths, const std::vector<std::string>& tempPaths,
+        const DpsMetadata& metadata);
     void ProcessVideo(const std::string& appName, const std::string& videoId);
     void CancelProcessVideo(const std::string& videoId);
     std::shared_ptr<IDeferredVideoProcSessionCallback> GetCallback();

@@ -43,6 +43,16 @@ public:
     DpsFdPtr GetInputFd();
     DpsFdPtr GetMovieFd();
 
+    inline std::vector<std::string> GetSrcImagePaths() const
+    {
+        return info_ ? info_->GetSrcImagePaths() : std::vector<std::string>{};
+    }
+
+    inline int32_t GetSupportLuminanceTransfer() const
+    {
+        return info_ ? info_->GetSupportLuminanceTransfer() : 0;
+    }
+
     inline std::string GetTemp1Path() const
     {
         return info_ ? info_->GetTemp1Path() : "";
@@ -117,6 +127,11 @@ public:
     inline bool isMoving()
     {
         return type_ == VideoJobType::MOVIE;
+    }
+
+    inline bool isMovingPhoto() const
+    {
+        return type_ == VideoJobType::LIVE_PHOTO;
     }
 
     bool operator==(const DeferredVideoJob& other) const
