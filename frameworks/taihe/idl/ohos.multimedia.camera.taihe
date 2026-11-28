@@ -792,7 +792,7 @@ enum ExposureState: i32 {
   EXPOSURE_STATE_CONVERGED,
 }
 
-interface PhotoSession : Session, Flash, Zoom, AutoExposure, AutoDeviceSwitch, ColorManagement, Focus, Macro, WhiteBalance, ManualIso, ManualFocus, ManualExposure, Aperture, OIS {
+interface PhotoSession : Session, Flash, Zoom, AutoExposure, AutoDeviceSwitch, ColorManagement, Focus, Macro, WhiteBalance, ManualIso, ManualFocus, ManualExposure, Aperture, OIS, SceneDetection {
   Preconfig(preconfigType: PreconfigType, preconfigRatio: Optional<PreconfigRatio>): void;
   CanPreconfig(preconfigType: PreconfigType, preconfigRatio: Optional<PreconfigRatio>): bool;
   @!sts_inject_into_interface("on(type: string, callback: (err: BusinessError<void>)=> void): void;")
@@ -1895,6 +1895,7 @@ interface VideoOutput : CameraOutput {
 
   EnableAutoVideoFrameRate(enabled: bool): void;
   IsAutoVideoFrameRateSupported(): bool;
+  SetAutoVideoFrameRateEnabled(enable: bool): void;
   IsMirrorSupported(): bool;
   EnableMirror(enabled: bool): void;
   GetSupportedFrameRates(): Array<FrameRateRange>;
@@ -2630,6 +2631,7 @@ interface SceneDetectionQuery {
 
 interface SceneDetection : SceneDetectionQuery {
   EnableSceneFeature(type: SceneFeatureType, enabled: bool): void;
+  SetSceneFeatureEnabled(type: SceneFeatureType, enable: bool): void;
 }
 
 interface ColorReservationQuery {

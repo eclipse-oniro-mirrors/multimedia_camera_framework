@@ -5169,5 +5169,54 @@ HWTEST_F(CameraCaptureSessionUnitTest, camera_capture_session_unittest_123, Test
     EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
     EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
 }
+
+/*
+ * Feature: Framework
+ * Function: GetSceneDetection
+ * SubFunction: NA
+ * FunctionPoints: NA
+ * EnvConditions: NA
+ * CaseDescription: Test GetSceneDetection with abnormal branch
+ */
+HWTEST_F(CameraCaptureSessionUnitTest, camera_capture_session_unittest_124, TestSize.Level0)
+{
+    Camera_CaptureSession* captureSession = nullptr;
+    Camera_ErrorCode ret = OH_CameraManager_CreateCaptureSession(cameraManager, &captureSession);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(captureSession, nullptr);
+    OH_Camera_SceneDetection* sceneDetection = nullptr;
+    ret = OH_CaptureSession_GetSceneDetection(nullptr, &sceneDetection);
+    EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
+    ret = OH_CaptureSession_GetSceneDetection(captureSession, nullptr);
+    EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
+    ret = OH_CaptureSession_GetSceneDetection(nullptr, nullptr);
+    EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
+    EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
+}
+
+/*
+ * Feature: Framework
+ * Function: GetSceneDetection
+ * SubFunction: NA
+ * FunctionPoints: NA
+ * EnvConditions: NA
+ * CaseDescription: Test GetSceneDetection gets the same object when called repeatedly
+ */
+HWTEST_F(CameraCaptureSessionUnitTest, camera_capture_session_unittest_125, TestSize.Level0)
+{
+    Camera_CaptureSession* captureSession = nullptr;
+    Camera_ErrorCode ret = OH_CameraManager_CreateCaptureSession(cameraManager, &captureSession);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(captureSession, nullptr);
+    OH_Camera_SceneDetection* sceneDetection = nullptr;
+    ret = OH_CaptureSession_GetSceneDetection(captureSession, &sceneDetection);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(sceneDetection, nullptr);
+    OH_Camera_SceneDetection* sceneDetectionAgain = nullptr;
+    ret = OH_CaptureSession_GetSceneDetection(captureSession, &sceneDetectionAgain);
+    EXPECT_EQ(ret, CAMERA_OK);
+    EXPECT_EQ(sceneDetectionAgain, sceneDetection);
+    EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
+}
 } // CameraStandard
 } // OHOS

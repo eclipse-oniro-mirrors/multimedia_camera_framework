@@ -291,6 +291,30 @@ Camera_ErrorCode  OH_VideoOutput_GetVideoRotationWithoutDeviceDegree(Camera_Vide
 Camera_ErrorCode  OH_VideoOutput_GetVideoRotation(Camera_VideoOutput* videoOutput, int deviceDegree,
     Camera_ImageRotation* imageRotation);
 
+/**
+ * @brief 查询是否支持动态帧率
+ *
+ * @param videoOutput [in] 指向视频输出 {@link Camera_Videooutput} 的实例。
+ * @return true表示支持动态帧率，false表示不支持。
+ * @since 26.1.0
+ */
+bool OH_VideoOutput_IsAutoVideoFrameRateSupported(const Camera_VideoOutput *videoOutput);
+
+/**
+ * @brief 启用或关闭视频动态帧率。
+ *
+ * @param videoOutput [in] 指向视频输出 {@link Camera_VideoOutput} 的实例。
+ * @param enable [in] true 表示启用视频动态帧率，false表示关闭动态帧率。
+ * @return <ul>
+ *         <li>{@link CAMERA_OK}：操作成功。</li>
+ *         <li>{@link CAMERA_INVALID_ARGUMENT}：缺少参数或参数类型不正确。</li>
+ *         <li>{@link CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED}：特性不支持。</li>
+ *         <li>{@link CAMERA_SERVICE_FATAL_ERROR}：相机服务异常。</li>
+ *         </ul>
+ * @since 26.1.0
+ */
+Camera_ErrorCode OH_VideoOutput_SetAutoVideoFrameRateEnabled(Camera_VideoOutput *videoOutput, bool enable);
+
 #ifdef __cplusplus
 }
 #endif

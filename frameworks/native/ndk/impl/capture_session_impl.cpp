@@ -23,6 +23,7 @@
 #include "capture_session.h"
 #include "icamera_util.h"
 #include "icapture_session_callback.h"
+#include "scene_detection_impl.h"
 
 using namespace std;
 using namespace OHOS;
@@ -412,6 +413,10 @@ Camera_CaptureSession::Camera_CaptureSession(sptr<CaptureSession> &innerCaptureS
 Camera_CaptureSession::~Camera_CaptureSession()
 {
     MEDIA_DEBUG_LOG("~Camera_CaptureSession is called");
+    {
+        std::lock_guard<std::mutex> lock(sceneDetectionMutex);
+        sceneDetection_.reset();
+    }
     innerCaptureSession_ = nullptr;
 }
 
@@ -914,6 +919,10 @@ Camera_ErrorCode Camera_CaptureSession::Stop()
 Camera_ErrorCode Camera_CaptureSession::Release()
 {
     int32_t ret = innerCaptureSession_->Release();
+    {
+        std::lock_guard<std::mutex> lock(sceneDetectionMutex);
+        sceneDetection_.reset();
+    }
     return FrameworkToNdkCameraError(ret);
 }
 
@@ -1875,4 +1884,20 @@ Camera_ErrorCode Camera_CaptureSession::UnlockFocusTracking() const
     ret = innerCaptureSession_->UnlockFocusTracking();
     innerCaptureSession_->UnlockForControl();
     return FrameworkToNdkCameraError(ret);
+}
+
+Camera_ErrorCode Camera_CaptureSession::GetSceneDetection(OH_Camera_SceneDetection** sceneDetection) const
+{
+    CHECK_RETURN_RET_ELOG(sceneDetection == nullptr, CAMERA_INVALID_ARGUMENT,
+        "GetSceneDetection sceneDetection is null");
+    *sceneDetection = nullptr;
+    CHECK_RETURN_RET_ELOG(innerCaptureSession_ != nullptr && innerCaptureSession_->IsSessionCommited() &&
+        !innerCaptureSession_->IsFeatureSupported(OHOS::CameraStandard::FEATURE_LOW_LIGHT_BOOST),
+        CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED, "GetSceneDetection low light boost is not supported");
+    std::lock_guard<std::mutex> lock(sceneDetectionMutex);
+    if (sceneDetection_ == nullptr) {
+        sceneDetection_ = std::make_shared<OH_Camera_SceneDetection>(innerCaptureSession_);
+    }
+    *sceneDetection = sceneDetection_.get();
+    return CAMERA_OK;
 }

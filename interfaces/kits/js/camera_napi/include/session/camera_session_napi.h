@@ -137,6 +137,30 @@ struct MoonCaptureBoostStatusCallbackInfo {
     {}
 };
 
+class SceneFeatureDetectionCallbackListener : public FeatureDetectionStatusCallback, public ListenerBase,
+    public std::enable_shared_from_this<SceneFeatureDetectionCallbackListener> {
+public:
+    SceneFeatureDetectionCallbackListener(napi_env env) : ListenerBase(env) {}
+    ~SceneFeatureDetectionCallbackListener() = default;
+    void OnFeatureDetectionStatusChanged(SceneFeature feature, FeatureDetectionStatus status) override;
+    bool IsFeatureSubscribed(SceneFeature feature) override;
+
+private:
+    void OnFeatureDetectionStatusChangedCallback(SceneFeature feature, FeatureDetectionStatus status) const;
+    void OnFeatureDetectionStatusChangedCallbackAsync(SceneFeature feature, FeatureDetectionStatus status) const;
+};
+
+struct SceneFeatureDetectionStatusCallbackInfo {
+    SceneFeature feature_;
+    FeatureDetectionStatusCallback::FeatureDetectionStatus status_;
+    weak_ptr<const SceneFeatureDetectionCallbackListener> listener_;
+    SceneFeatureDetectionStatusCallbackInfo(SceneFeature feature,
+        FeatureDetectionStatusCallback::FeatureDetectionStatus status,
+        shared_ptr<const SceneFeatureDetectionCallbackListener> listener)
+        : feature_(feature), status_(status), listener_(listener)
+    {}
+};
+
 class SessionCallbackListener : public SessionCallback, public ListenerBase,
     public std::enable_shared_from_this<SessionCallbackListener> {
 public:
@@ -651,6 +675,9 @@ public:
     static napi_value IsMoonCaptureBoostSupported(napi_env env, napi_callback_info info);
     static napi_value EnableMoonCaptureBoost(napi_env env, napi_callback_info info);
 
+    static napi_value IsFeatureSupported(napi_env env, napi_callback_info info);
+    static napi_value SetSceneFeatureEnabled(napi_env env, napi_callback_info info);
+
     static napi_value GetSupportedWhiteBalanceModes(napi_env env, napi_callback_info info);
     static napi_value IsWhiteBalanceModeSupported(napi_env env, napi_callback_info info);
     static napi_value GetWhiteBalanceMode(napi_env env, napi_callback_info info);
@@ -884,6 +911,7 @@ public:
     std::shared_ptr<ControlCenterEffectStatusCallbackListener> controlCenterEffectStatusCallback_;
     std::shared_ptr<ExposureCallbackListener> exposureCallback_;
     std::shared_ptr<MoonCaptureBoostCallbackListener> moonCaptureBoostCallback_;
+    std::shared_ptr<SceneFeatureDetectionCallbackListener> sceneFeatureDetectionCallback_;
     std::shared_ptr<SmoothZoomCallbackListener> smoothZoomCallback_;
     std::shared_ptr<AbilityCallbackListener> abilityCallback_;
     std::shared_ptr<AutoDeviceSwitchCallbackListener> autoDeviceSwitchCallback_;
@@ -923,6 +951,8 @@ public:
     static const std::vector<napi_property_descriptor> beauty_props;
     static const std::vector<napi_property_descriptor> macro_props;
     static const std::vector<napi_property_descriptor> moon_capture_boost_props;
+    static const std::vector<napi_property_descriptor> scene_detection_props;
+    static const std::vector<napi_property_descriptor> scene_detection_cb_props;
     static const std::vector<napi_property_descriptor> color_management_props;
     static const std::vector<napi_property_descriptor> control_center_props;
     static const std::vector<napi_property_descriptor> preconfig_props;

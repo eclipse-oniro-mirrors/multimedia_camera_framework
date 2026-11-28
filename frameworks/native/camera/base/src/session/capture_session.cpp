@@ -19,6 +19,7 @@
 #include <iterator>
 #include <memory>
 #include <mutex>
+#include <sstream>
 #include <sys/types.h>
 
 #include "audio_system_manager.h"
@@ -29,6 +30,7 @@
 #include "camera_log.h"
 #include "camera_metadata_info.h"
 #include "camera_metadata_operator.h"
+#include "dfx_report.h"
 #include "camera_output_capability.h"
 #include "camera_util.h"
 #include "capture_output.h"
@@ -1942,6 +1944,15 @@ std::shared_ptr<FeatureDetectionStatusCallback> CaptureSession::GetFeatureDetect
 {
     std::lock_guard<std::mutex> lock(sessionCallbackMutex_);
     return featureDetectionStatusCallback_;
+}
+
+void CaptureSession::SetFeatureDetectionStatusCallback(std::shared_ptr<FeatureDetectionStatusCallback> callback)
+{
+    // LCOV_EXCL_START
+    std::lock_guard<std::mutex> lock(sessionCallbackMutex_);
+    featureDetectionStatusCallback_ = callback;
+    return;
+    // LCOV_EXCL_STOP
 }
 
 std::shared_ptr<SmoothZoomCallback> CaptureSession::GetSmoothZoomCallback()
@@ -5405,6 +5416,8 @@ int32_t CaptureSession::EnableFeature(SceneFeature feature, bool isEnable)
             break;
         case FEATURE_LOW_LIGHT_BOOST:
             retCode = EnableLowLightBoost(isEnable);
+            CHECK_EXECUTE(isEnable,
+                CameraReportUtils::ReportSceneFeatureEnabled(static_cast<int32_t>(feature), isEnable, retCode));
             break;
         case FEATURE_CONSTELLATION_DRAWING:
             retCode = EnableConstellationDrawing(isEnable);

@@ -143,7 +143,6 @@ public:
     static napi_value IsStageBoostSupported(napi_env env, napi_callback_info info);
     static napi_value EnableStageBoost(napi_env env, napi_callback_info info);
 
-    static napi_value IsFeatureSupported(napi_env env, napi_callback_info info);
     static napi_value EnableFeature(napi_env env, napi_callback_info info);
 
     static napi_value IsEffectSuggestionSupported(napi_env env, napi_callback_info info);

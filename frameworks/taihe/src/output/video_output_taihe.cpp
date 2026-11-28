@@ -106,8 +106,6 @@ void VideoOutputImpl::EnableMirror(bool enabled)
 
 bool VideoOutputImpl::IsAutoVideoFrameRateSupported()
 {
-    CHECK_RETURN_RET_ELOG(!OHOS::CameraStandard::CameraAniSecurity::CheckSystemApp(), false,
-        "SystemApi IsAutoVideoFrameRateSupported is called!");
     if (videoOutput_ == nullptr) {
         MEDIA_ERR_LOG("VideoOutputImpl::EnableAutoVideoFrameRate get native object fail");
         CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::INVALID_ARGUMENT, "get native object fail");
@@ -128,6 +126,18 @@ void VideoOutputImpl::EnableAutoVideoFrameRate(bool enabled)
     int32_t retCode = videoOutput_->EnableAutoVideoFrameRate(enabled);
     CHECK_PRINT_ELOG(!CameraUtilsTaihe::CheckError(retCode),
         "VideoOutputImpl::EnableAutoVideoFrameRate fail %{public}d", retCode);
+}
+
+void VideoOutputImpl::SetAutoVideoFrameRateEnabled(bool enable)
+{
+    if (videoOutput_ == nullptr) {
+        MEDIA_ERR_LOG("VideoOutputImpl::SetAutoVideoFrameRateEnabled get native object fail");
+        CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::INVALID_ARGUMENT, "get native object fail");
+        return;
+    }
+    int32_t retCode = videoOutput_->EnableAutoVideoFrameRate(enable);
+    CHECK_PRINT_ELOG(!CameraUtilsTaihe::CheckError(retCode),
+        "VideoOutputImpl::SetAutoVideoFrameRateEnabled fail %{public}d", retCode);
 }
 
 bool VideoOutputImpl::IsAutoDeferredVideoEnhancementSupported()

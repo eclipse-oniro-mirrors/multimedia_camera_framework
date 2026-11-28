@@ -64,6 +64,7 @@ public:
     void ReleaseSync() override;
     void EnableAutoVideoFrameRate(bool enabled);
     bool IsAutoVideoFrameRateSupported();
+    void SetAutoVideoFrameRateEnabled(bool enable);
     bool IsMirrorSupported();
     void EnableMirror(bool enabled);
     bool IsAutoDeferredVideoEnhancementSupported();

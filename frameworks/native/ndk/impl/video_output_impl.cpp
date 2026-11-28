@@ -232,3 +232,16 @@ Camera_ErrorCode Camera_VideoOutput::GetVideoRotation(int32_t imageRotation, Cam
     *cameraImageRotation = static_cast<Camera_ImageRotation>(cameraOutputRotation);
     return CAMERA_OK;
 }
+
+bool Camera_VideoOutput::IsAutoVideoFrameRateSupported() const
+{
+    CHECK_RETURN_RET_ELOG(innerVideoOutput_ == nullptr, false, "innerVideoOutput_ is nullptr");
+    return innerVideoOutput_->IsAutoVideoFrameRateSupported();
+}
+
+Camera_ErrorCode Camera_VideoOutput::SetAutoVideoFrameRateEnabled(bool enable)
+{
+    CHECK_RETURN_RET_ELOG(innerVideoOutput_ == nullptr, CAMERA_SERVICE_FATAL_ERROR, "innerVideoOutput_ is nullptr");
+    int32_t ret = innerVideoOutput_->EnableAutoVideoFrameRate(enable);
+    return FrameworkToNdkCameraError(ret);
+}

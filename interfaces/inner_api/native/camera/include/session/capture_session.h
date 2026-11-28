@@ -918,6 +918,14 @@ public:
     std::shared_ptr<FeatureDetectionStatusCallback> GetFeatureDetectionStatusCallback();
 
     /**
+     * @brief Set the feature detection status callback.
+     * which will be called when there is feature detection state change.
+     *
+     * @param The FeatureDetectionStatusCallback pointer.
+     */
+    void SetFeatureDetectionStatusCallback(std::shared_ptr<FeatureDetectionStatusCallback> callback);
+
+    /**
      * @brief Get the SmoothZoomCallback.
      *
      * @return Returns the pointer to SmoothZoomCallback.

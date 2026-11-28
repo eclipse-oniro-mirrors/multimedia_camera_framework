@@ -1282,6 +1282,15 @@ Camera_ErrorCode OH_CaptureSession_UnlockFocusTracking(Camera_CaptureSession* se
     return ret;
 }
 
+Camera_ErrorCode OH_CaptureSession_GetSceneDetection(const Camera_CaptureSession* session,
+    OH_Camera_SceneDetection** sceneDetection)
+{
+    MEDIA_DEBUG_LOG("OH_CaptureSession_GetSceneDetection is called");
+    CHECK_RETURN_RET_ELOG(session == nullptr || sceneDetection == nullptr, CAMERA_INVALID_ARGUMENT,
+                          "Invalid argument, session or sceneDetection is null!");
+    return session->GetSceneDetection(sceneDetection);
+}
+
 #ifdef __cplusplus
 }
 #endif
