@@ -17,7 +17,7 @@
  * @addtogroup Camera
  * @{
  *
- * @brief Provide the definition of the C interface for the camera module.
+ * @brief 提供相机模组的C接口定义。
  *
  * @since 26.1.0
  */
@@ -25,7 +25,9 @@
 /**
  * @file scene_detection.h
  *
- * @brief The file declares the scene detection concepts.
+ * @brief 本文档提供场景检测相关的接口定义，相机场景检测是指在识别到对应场景后，可以通过监听接口获取对应的场景信息，
+ * 由应用按需启用针对该场景的功能增强，比如，在检测到暗光增强场景后，系统将该场景信息返回给应用，应用启用该增强特性后，
+ * 相机会拉长曝光时长，以提升暗光的拍摄效果。
  *
  * @syscap SystemCapability.Multimedia.Camera.Core
  * @include <ohcamera/scene_detection.h>
@@ -46,7 +48,7 @@ extern "C" {
 #endif
 
 /**
- * @brief 相机场景特性类型枚举定义.
+ * @brief 相机场景特性类型枚举定义。
  *
  * @since 26.1.0
  */
@@ -61,8 +63,7 @@ typedef enum OH_Camera_SceneFeatureType {
 
 /**
  * @brief 场景特性检测结果。
- *
- * 注册监听场景检测接口后,可通过{@link OH_Camera_SceneDetection_OnFeatureDetection}回调得到检测结果的指针。
+ * 注册监听场景检测接口后，可通过{@link OH_Camera_SceneDetection_OnFeatureDetection}回调得到检测结果的指针。
  *
  * @since 26.1.0
  */
@@ -70,8 +71,7 @@ typedef struct OH_Camera_SceneFeatureDetectionResult OH_Camera_SceneFeatureDetec
 
 /**
  * @brief 场景检测结构体定义。
- *
- * 可通过调用(@link OH_CaptureSession_GetSceneDetection} 获取场景检测对象的指针，该指针的生命周期由Capturesession拥护，
+ * 可通过调用{@link OH_CaptureSession_GetSceneDetection} 获取场景检测对象的指针，该指针的生命周期由CaptureSession管控，
  * 调用者无需释放。
  *
  * @since 26.1.0
@@ -79,9 +79,9 @@ typedef struct OH_Camera_SceneFeatureDetectionResult OH_Camera_SceneFeatureDetec
 typedef struct OH_Camera_SceneDetection OH_Camera_SceneDetection;
 
 /**
- * @brief 定义场景特性检测特性的回调函数。
+ * @brief 定义场景检测特性（比如暗光增强）的回调函数。
  *
- * @param context [in] 用户通过{@link OH_Camera_SceneDetection_RegisterSceneFeatureDetectionResultCallback} 传入的上下文。
+ * @param context [in] 用户通过{@link OH_Camera_SceneDetection_RegisterSceneFeatureDetectionResultCallback}传入的上下文。
  * @param detectionResult [in] 回调返回的指向{@link OH_Camera_SceneFeatureDetectionResult} 的指针，仅回调期间有效。
  * @since 26.1.0
  */
@@ -94,8 +94,8 @@ typedef void (*OH_Camera_SceneDetection_OnFeatureDetection)(void *context,
  * @param detectionResult [in] 指向{@link OH_Camera_SceneFeatureDetectionResult} 实例的指针。
  * @param type [out] 指向{@link OH_Camera_SceneFeatureType}的指针，用于接收场景特性类型。
  * @return <ul>
- *         <li>{@link CAMERA_OK}：操作成功。</li>
- *         <li>{@link CAMERA_INVALID_ARGUMENT}：缺少参数或参数类型不正确。</li>
+ *         <li>{@link CAMERA_OK}: 操作成功。</li>
+ *         <li>{@link CAMERA_INVALID_ARGUMENT}: 缺少参数或参数类型不正确。</li>
  *         </ul>
  * @since 26.1.0
  */
@@ -103,13 +103,13 @@ Camera_ErrorCode OH_Camera_SceneFeatureDetectionResult_GetFeatureType(
     const OH_Camera_SceneFeatureDetectionResult *detectionResult, OH_Camera_SceneFeatureType *type);
 
 /**
- * @brief 查询场景是否被检测到。
+ * @brief 查询某个特性场景是否被相机检测到。
  *
  * @param detectionResult [in] 指向 {@link OH_Camera_SceneFeatureDetectionResult} 实例的指针。
- * @param isDetected [out] 指向检测结果的指针，返回true表示场景被检测到，返回false表示场景未被检测到。
+ * @param isDetected [out] 指向结果的指针，返回true表示场景被检测到，返回false表示场景未被检测到。
  * @return <ul>
- *         <li>{@link CAMERA_OK}：操作成功。</li>
- *         <li>{@link CAMERA_INVALID_ARGUMENT}：缺少参数或参数类型不正确。</li>
+ *         <li>{@link CAMERA_OK}: 操作成功。</li>
+ *         <li>{@link CAMERA_INVALID_ARGUMENT}: 缺少参数或参数类型不正确。</li>
  *         </ul>
  * @since 26.1.0
  */
@@ -117,7 +117,7 @@ Camera_ErrorCode OH_Camera_SceneFeatureDetectionResult_IsSceneDetected(
     const OH_Camera_SceneFeatureDetectionResult *detectionResult, bool *isDetected);
 
 /**
- * @brief 检查是否支持指定的场景特性。
+ * @brief 查询指定的场景是否支持被检测。
  *
  * @param sceneDetection [in] 指向 {@link OH_Camera_SceneDetection} 实例的指针。
  * @param type [in] 要查询的场景特性类型 {@link OH_Camera_SceneFeatureType}。
@@ -128,17 +128,17 @@ bool OH_Camera_SceneDetection_IsSceneFeatureSupported(const OH_Camera_SceneDetec
     OH_Camera_SceneFeatureType type);
 
 /**
- * @brief 启动或关闭指定场景特性。
+ * @brief 启用或关闭指定场景特性。
  *
  * @param sceneDetection [in] 指向场景检测 {@link OH_Camera_SceneDetection} 实例的指针。
  * @param type [in] 目标场景特性类型 {@link OH_Camera_SceneFeatureType}。
- * @param enable [in] true表示启用该场景特性，false表示关闭场景特性。
+ * @param enable [in] true表示启用场景特性，false表示关闭场景特性。
  * @return <ul>
- *         <li>{@link CAMERA_OK}：操作成功。</li>
- *         <li>{@link CAMERA_INVALID_ARGUMENT}：缺少参数或参数类型不正确。</li>
- *         <li>{@link CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED}：特性不支持。</li>
- *         <li>{@link CAMERA_SESSION_NOT_CONFIG}：会话未完成配置。</li>
- *         <li>{@link CAMERA_ERROR_PARAM_OUT_OF_RANGE}：枚举参数超出类型范围。</li>
+ *         <li>{@link CAMERA_OK}: 操作成功。</li>
+ *         <li>{@link CAMERA_INVALID_ARGUMENT}: 缺少参数或参数类型不正确。</li>
+ *         <li>{@link CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED}: 特性不支持。</li>
+ *         <li>{@link CAMERA_SESSION_NOT_CONFIG}: 会话未完成配置。</li>
+ *         <li>{@link CAMERA_ERROR_PARAM_OUT_OF_RANGE}: 枚举参数超出类型范围。</li>
  *         </ul>
  * @since 26.1.0
  */
@@ -152,10 +152,10 @@ Camera_ErrorCode OH_Camera_SceneDetection_SetSceneFeatureEnabled(
  *
  * @param sceneDetection [in] 指向场景检测 {@link OH_Camera_SceneDetection} 实例的指针。
  * @param context [in] 指向自定义上下文的指针。
- * @param callback [in] 注册的回调函函数{@link OH_Camera_Scenedetection_OnFeatcureDetection}。
+ * @param callback [in] 注册的回调函数{@link OH_Camera_SceneDetection_OnFeatureDetection}。
  * @return <ul>
- *         <li>{@link CAMERA_OK}：操作成功。</li>
- *         <li>{@link CAMERA_INVALID_ARGUMENT}：缺少参数或参数类型不正确。</li>
+ *         <li>{@link CAMERA_OK}: 操作成功。</li>
+ *         <li>{@link CAMERA_INVALID_ARGUMENT}: 缺少参数或参数类型不正确。</li>
  *         </ul>
  * @since 26.1.0
  */
@@ -166,14 +166,12 @@ Camera_ErrorCode OH_Camera_SceneDetection_RegisterSceneFeatureDetectionResultCal
 /**
  * @brief 取消注册场景特性检测结果的回调函数。
  *
- * 取消注册回调时会同时关闭当前会话的低光场景检测。
- *
  * @param sceneDetection [in] 指向场景检测 {@link OH_Camera_SceneDetection} 实例的指针。
  * @param context [in] 指向自定义上下文的指针。
- * @param callback [in] 注销的回调函数{@link OH_Camera_Scenedetection_OnFeatcureDetection}。
+ * @param callback [in] 注销的回调函数{@link OH_Camera_SceneDetection_OnFeatureDetection}。
  * @return <ul>
- *         <li>{@link CAMERA_OK}：操作成功。</li>
- *         <li>{@link CAMERA_INVALID_ARGUMENT}：缺少参数或参数类型不正确。</li>
+ *         <li>{@link CAMERA_OK}: 操作成功。</li>
+ *         <li>{@link CAMERA_INVALID_ARGUMENT}: 缺少参数或参数类型不正确。</li>
  *         </ul>
  * @since 26.1.0
  */

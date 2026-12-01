@@ -83,14 +83,15 @@ void CameraReportUtils::ReportCameraFail(std::string funcName, std::string useFu
         "MSG", oss.str());
 }
 
-void CameraReportUtils::ReportAutoVideoFrameRateEnabled(bool enable, int32_t result)
+void CameraReportUtils::ReportAutoVideoFrameRateEnabled(bool enable, int32_t result, const std::string& bundleName)
 {
-    MEDIA_DEBUG_LOG("CameraReportUtils::ReportAutoVideoFrameRateEnabled enable: %{public}d result: %{public}d",
-        enable ? 1 : 0, result);
+    MEDIA_DEBUG_LOG("CameraReportUtils::ReportAutoVideoFrameRateEnabled enable: %{public}d result: %{public}d "
+        "bundleName: %{public}s", enable ? 1 : 0, result, bundleName.c_str());
     std::ostringstream oss;
     oss << S_BEHAVIORNAME << "AutoVideoFrameRateEnabled"
         << S_VALUE << (enable ? "1" : "0")
-        << ",result:" << result;
+        << ",result:" << result
+        << S_CBUNDLENAME << bundleName;
     HiSysEventWrite(
         HiviewDFX::HiSysEvent::Domain::CAMERA,
         "USER_BEHAVIOR",
@@ -98,15 +99,17 @@ void CameraReportUtils::ReportAutoVideoFrameRateEnabled(bool enable, int32_t res
         "MSG", oss.str());
 }
 
-void CameraReportUtils::ReportSceneFeatureEnabled(int32_t feature, bool isEnable, int32_t result)
+void CameraReportUtils::ReportSceneFeatureEnabled(int32_t feature, bool isEnable, int32_t result,
+    const std::string& bundleName)
 {
     MEDIA_DEBUG_LOG("CameraReportUtils::ReportSceneFeatureEnabled feature: %{public}d isEnable: %{public}d "
-        "result: %{public}d", feature, isEnable ? 1 : 0, result);
+        "result: %{public}d bundleName: %{public}s", feature, isEnable ? 1 : 0, result, bundleName.c_str());
     std::ostringstream oss;
     oss << S_BEHAVIORNAME << "SceneFeatureEnabled"
         << S_VALUE << (isEnable ? "1" : "0")
         << ",feature:" << feature
-        << ",result:" << result;
+        << ",result:" << result
+        << S_CBUNDLENAME << bundleName;
     HiSysEventWrite(
         HiviewDFX::HiSysEvent::Domain::CAMERA,
         "USER_BEHAVIOR",

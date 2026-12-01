@@ -1600,18 +1600,18 @@ Camera_ErrorCode OH_CaptureSession_LockFocusTracking(Camera_CaptureSession* sess
 Camera_ErrorCode OH_CaptureSession_UnlockFocusTracking(Camera_CaptureSession* session);
 
 /**
- * @brief 获取SceneDetection对象。该对象被Capturesession持有，调用者无需释放。
+ * @brief 获取SceneDetection对象。该对象被CaptureSession持有，调用者无需释放。
  *
- * @param session [in] 指向{@link Camera_Capturesession} 实例的指针。
- * @param sceneDetection [out] 指向{@link OH_Camera_SceneDetection} 实例的二级指针。
+ * @param session [in] 指向{@link Camera_CaptureSession} 实例的指针.
+ * @param sceneDetection [out] 指向{@link OH_Camera_SceneDetection} 实例的二级指针.
  * @return <ul>
- *         <li>{@link CAMERA_OK}：操作成功。</li>
- *         <li>{@link CAMERA_INVALID_ARGUMENT}：缺少参数或参数类型不正确。</li>
+ *         <li>{@link CAMERA_OK}: 操作成功。</li>
+ *         <li>{@link CAMERA_INVALID_ARGUMENT}: 缺少参数或参数类型不正确。</li>
  *         <li>{@link CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED}：特性不支持。</li>
  *         </ul>
  * @since 26.1.0
  */
-Camera_ErrorCode OH_CaptureSession_GetSceneDetection(const Camera_CaptureSession *session,
+Camera_ErrorCode OH_Camera_CaptureSession_GetSceneDetection(const Camera_CaptureSession *session,
     OH_Camera_SceneDetection **sceneDetection);
 
 #ifdef __cplusplus

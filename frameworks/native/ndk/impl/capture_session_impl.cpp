@@ -414,7 +414,7 @@ Camera_CaptureSession::~Camera_CaptureSession()
 {
     MEDIA_DEBUG_LOG("~Camera_CaptureSession is called");
     {
-        std::lock_guard<std::mutex> lock(sceneDetectionMutex);
+        std::lock_guard<std::mutex> lock(sceneDetectionMutex_);
         sceneDetection_.reset();
     }
     innerCaptureSession_ = nullptr;
@@ -920,7 +920,7 @@ Camera_ErrorCode Camera_CaptureSession::Release()
 {
     int32_t ret = innerCaptureSession_->Release();
     {
-        std::lock_guard<std::mutex> lock(sceneDetectionMutex);
+        std::lock_guard<std::mutex> lock(sceneDetectionMutex_);
         sceneDetection_.reset();
     }
     return FrameworkToNdkCameraError(ret);
@@ -1894,7 +1894,7 @@ Camera_ErrorCode Camera_CaptureSession::GetSceneDetection(OH_Camera_SceneDetecti
     CHECK_RETURN_RET_ELOG(innerCaptureSession_ != nullptr && innerCaptureSession_->IsSessionCommited() &&
         !innerCaptureSession_->IsFeatureSupported(OHOS::CameraStandard::FEATURE_LOW_LIGHT_BOOST),
         CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED, "GetSceneDetection low light boost is not supported");
-    std::lock_guard<std::mutex> lock(sceneDetectionMutex);
+    std::lock_guard<std::mutex> lock(sceneDetectionMutex_);
     if (sceneDetection_ == nullptr) {
         sceneDetection_ = std::make_shared<OH_Camera_SceneDetection>(innerCaptureSession_);
     }

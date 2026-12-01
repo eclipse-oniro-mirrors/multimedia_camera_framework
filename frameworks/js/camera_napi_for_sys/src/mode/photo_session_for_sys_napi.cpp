@@ -59,11 +59,11 @@ void PhotoSessionForSysNapi::Init(napi_env env)
         CameraSessionForSysNapi::camera_ability_sys_props, preconfig_props, flash_props, color_style_props,
         CameraSessionForSysNapi::flash_sys_props, auto_exposure_props, focus_props, composition_suggestion,
         CameraSessionForSysNapi::focus_sys_props, zoom_props, CameraSessionForSysNapi::zoom_sys_props,
-        color_management_props, macro_props, beauty_sys_props, color_effect_sys_props,
-        scene_detection_props, scene_detection_cb_props, scene_detection_sys_props,
+        color_management_props, macro_props, beauty_sys_props, color_effect_sys_props, scene_detection_sys_props,
         effect_suggestion_sys_props, depth_fusion_sys_props, moon_capture_boost_props, filter_props,
         stage_boost_props, PhotoSessionForSysNapi::photo_session_sys_props, manual_focus_sys_props,
-        CameraSessionForSysNapi::imaging_mode_sys_props, focus_tracking_normal_props };
+        CameraSessionForSysNapi::imaging_mode_sys_props, focus_tracking_normal_props,
+        scene_detection_props, scene_detection_cb_props };
     std::vector<napi_property_descriptor> photo_session_props = CameraNapiUtils::GetPropertyDescriptor(descriptors);
     status = napi_define_class(env, PHOTO_SESSION_FOR_SYS_NAPI_CLASS_NAME, NAPI_AUTO_LENGTH,
                                PhotoSessionForSysNapiConstructor, nullptr,

@@ -5416,8 +5416,8 @@ int32_t CaptureSession::EnableFeature(SceneFeature feature, bool isEnable)
             break;
         case FEATURE_LOW_LIGHT_BOOST:
             retCode = EnableLowLightBoost(isEnable);
-            CHECK_EXECUTE(isEnable,
-                CameraReportUtils::ReportSceneFeatureEnabled(static_cast<int32_t>(feature), isEnable, retCode));
+            CHECK_EXECUTE(isEnable, CameraReportUtils::ReportSceneFeatureEnabled(static_cast<int32_t>(feature),
+                isEnable, retCode, CameraManager::GetInstance()->GetBundleName()));
             break;
         case FEATURE_CONSTELLATION_DRAWING:
             retCode = EnableConstellationDrawing(isEnable);

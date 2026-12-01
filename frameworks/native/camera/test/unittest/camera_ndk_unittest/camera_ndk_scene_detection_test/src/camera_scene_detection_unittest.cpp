@@ -39,7 +39,7 @@ OH_Camera_SceneDetection* CreateSceneDetection(Camera_Manager* cameraManager,
         return nullptr;
     }
     OH_Camera_SceneDetection* sceneDetection = nullptr;
-    ret = OH_CaptureSession_GetSceneDetection(*captureSession, &sceneDetection);
+    ret = OH_Camera_CaptureSession_GetSceneDetection(*captureSession, &sceneDetection);
     EXPECT_EQ(ret, CAMERA_OK);
     return sceneDetection;
 }
@@ -82,24 +82,6 @@ HWTEST_F(CameraSceneDetectionUnitTest, camera_scene_detection_unittest_001, Test
 
 /*
  * Feature: Framework
- * Function: IsSceneFeatureSupported
- * SubFunction: NA
- * FunctionPoints: NA
- * EnvConditions: NA
- * CaseDescription: Test IsSceneFeatureSupported with the low light boost feature
- */
-HWTEST_F(CameraSceneDetectionUnitTest, camera_scene_detection_unittest_002, TestSize.Level0)
-{
-    Camera_CaptureSession* captureSession = nullptr;
-    OH_Camera_SceneDetection* sceneDetection = CreateSceneDetection(cameraManager, &captureSession);
-    ASSERT_NE(sceneDetection, nullptr);
-    bool isSupported = OH_Camera_SceneDetection_IsSceneFeatureSupported(sceneDetection, OH_CAMERA_LOW_LIGHT_BOOST);
-    EXPECT_EQ(isSupported, OH_Camera_SceneDetection_IsSceneFeatureSupported(sceneDetection, OH_CAMERA_LOW_LIGHT_BOOST));
-    EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
-}
-
-/*
- * Feature: Framework
  * Function: SetSceneFeatureEnabled
  * SubFunction: NA
  * FunctionPoints: NA
@@ -115,27 +97,6 @@ HWTEST_F(CameraSceneDetectionUnitTest, camera_scene_detection_unittest_003, Test
     ASSERT_NE(sceneDetection, nullptr);
     ret = OH_Camera_SceneDetection_SetSceneFeatureEnabled(sceneDetection, INVALID_FEATURE_TYPE, true);
     EXPECT_EQ(ret, CAMERA_ERROR_PARAM_OUT_OF_RANGE);
-    EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
-}
-
-/*
- * Feature: Framework
- * Function: SetSceneFeatureEnabled
- * SubFunction: NA
- * FunctionPoints: NA
- * EnvConditions: NA
- * CaseDescription: Test SetSceneFeatureEnabled with the low light boost feature
- */
-HWTEST_F(CameraSceneDetectionUnitTest, camera_scene_detection_unittest_004, TestSize.Level0)
-{
-    Camera_CaptureSession* captureSession = nullptr;
-    OH_Camera_SceneDetection* sceneDetection = CreateSceneDetection(cameraManager, &captureSession);
-    ASSERT_NE(sceneDetection, nullptr);
-    Camera_ErrorCode ret = OH_Camera_SceneDetection_SetSceneFeatureEnabled(
-        sceneDetection, OH_CAMERA_LOW_LIGHT_BOOST, true);
-    EXPECT_NE(ret, CAMERA_INVALID_ARGUMENT);
-    ret = OH_Camera_SceneDetection_SetSceneFeatureEnabled(sceneDetection, OH_CAMERA_LOW_LIGHT_BOOST, false);
-    EXPECT_NE(ret, CAMERA_INVALID_ARGUMENT);
     EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
 }
 

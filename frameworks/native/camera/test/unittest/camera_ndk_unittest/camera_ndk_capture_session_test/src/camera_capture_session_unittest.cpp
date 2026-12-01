@@ -5185,11 +5185,11 @@ HWTEST_F(CameraCaptureSessionUnitTest, camera_capture_session_unittest_124, Test
     EXPECT_EQ(ret, CAMERA_OK);
     ASSERT_NE(captureSession, nullptr);
     OH_Camera_SceneDetection* sceneDetection = nullptr;
-    ret = OH_CaptureSession_GetSceneDetection(nullptr, &sceneDetection);
+    ret = OH_Camera_CaptureSession_GetSceneDetection(nullptr, &sceneDetection);
     EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
-    ret = OH_CaptureSession_GetSceneDetection(captureSession, nullptr);
+    ret = OH_Camera_CaptureSession_GetSceneDetection(captureSession, nullptr);
     EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
-    ret = OH_CaptureSession_GetSceneDetection(nullptr, nullptr);
+    ret = OH_Camera_CaptureSession_GetSceneDetection(nullptr, nullptr);
     EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
     EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
 }
@@ -5209,11 +5209,11 @@ HWTEST_F(CameraCaptureSessionUnitTest, camera_capture_session_unittest_125, Test
     EXPECT_EQ(ret, CAMERA_OK);
     ASSERT_NE(captureSession, nullptr);
     OH_Camera_SceneDetection* sceneDetection = nullptr;
-    ret = OH_CaptureSession_GetSceneDetection(captureSession, &sceneDetection);
+    ret = OH_Camera_CaptureSession_GetSceneDetection(captureSession, &sceneDetection);
     EXPECT_EQ(ret, CAMERA_OK);
     ASSERT_NE(sceneDetection, nullptr);
     OH_Camera_SceneDetection* sceneDetectionAgain = nullptr;
-    ret = OH_CaptureSession_GetSceneDetection(captureSession, &sceneDetectionAgain);
+    ret = OH_Camera_CaptureSession_GetSceneDetection(captureSession, &sceneDetectionAgain);
     EXPECT_EQ(ret, CAMERA_OK);
     EXPECT_EQ(sceneDetectionAgain, sceneDetection);
     EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);

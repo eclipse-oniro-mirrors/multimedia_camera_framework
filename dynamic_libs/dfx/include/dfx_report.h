@@ -29,6 +29,7 @@ namespace CameraStandard {
 
 static const std::string S_BEHAVIORNAME = "behaviorName:";
 static const std::string S_VALUE = ",value:";
+static const std::string S_CBUNDLENAME = ",cBundleName:";
  
 class CameraReportUtils {
 public:
@@ -48,8 +49,9 @@ public:
     static void ReportCameraGetNullStr(std::string funcName, std::string useFunc);
     static void ReportCameraFail(std::string funcName, std::string useFunc);
 
-    static void ReportAutoVideoFrameRateEnabled(bool enable, int32_t result);
-    static void ReportSceneFeatureEnabled(int32_t feature, bool isEnable, int32_t result);
+    static void ReportAutoVideoFrameRateEnabled(bool enable, int32_t result, const std::string& bundleName);
+    static void ReportSceneFeatureEnabled(int32_t feature, bool isEnable, int32_t result,
+        const std::string& bundleName);
 };
 } // namespace CameraStandard
 } // namespace OHOS

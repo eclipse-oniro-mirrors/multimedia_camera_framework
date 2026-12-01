@@ -5189,12 +5189,14 @@ function getCameraManager(context: Context): CameraManager;
   }
 
   /**
-   * Enum for feature type used in scene detection.
+   * 枚举，场景特性类型。
    *
-   * @enum { number }
    * @syscap SystemCapability.Multimedia.Camera.Core
-   * @systemapi
-   * @since 12
+   * @systemapi [since 12 - 26.0.1]
+   * @publicapi [since 26.1.0]
+   * @atomicservice [since 26.1.0]
+   * @since 12 dynamic
+   * @since 23 static
    */
   enum SceneFeatureType {
     /**
@@ -5216,11 +5218,14 @@ function getCameraManager(context: Context): CameraManager;
     TRIPOD_DETECTION = 1,
 
     /**
-     * Feature for low light boost.
+     * 长曝光场景。
      *
      * @syscap SystemCapability.Multimedia.Camera.Core
-     * @systemapi
-     * @since 13
+     * @systemapi [since 13 - 26.0.1]
+     * @publicapi [since 26.1.0]
+     * @atomicservice [since 26.1.0]
+     * @since 13 dynamic
+     * @since 23 static
      */
     LOW_LIGHT_BOOST = 2,
 
@@ -5228,33 +5233,38 @@ function getCameraManager(context: Context): CameraManager;
   }
 
   /**
-   * Feature Detection Result.
+   * 场景检测结果信息。
    *
    * @typedef SceneFeatureDetectionResult
    * @syscap SystemCapability.Multimedia.Camera.Core
-   * @systemapi
-   * @since 12
+   * @systemapi [since 12 - 26.0.1]
+   * @publicapi [since 26.1.0]
+   * @atomicservice [since 26.1.0]
+   * @since 12 dynamic
+   * @since 23 static
    */
   interface SceneFeatureDetectionResult {
     /**
-     * Detected feature type.
+     * 特性类型。
      *
-     * @type { SceneFeatureType }
-     * @readonly
      * @syscap SystemCapability.Multimedia.Camera.Core
-     * @systemapi
-     * @since 12
+     * @systemapi [12 - 26.0.1]
+     * @publicapi [since 26.1.0]
+     * @atomicservice [since 26.1.0]
+     * @since 12 dynamic
+     * @since 23 static
      */
     readonly featureType: SceneFeatureType;
 
     /**
-     * Check whether feature is detected.
+     * 表示是否检测到指定特性场景。true为检测到指定特性场景，false为未检测到指定特性场景。
      *
-     * @type { boolean }
-     * @readonly
      * @syscap SystemCapability.Multimedia.Camera.Core
-     * @systemapi
-     * @since 12
+     * @systemapi [since 12 - 26.0.1]
+     * @publicapi [since 26.1.0]
+     * @atomicservice [since 26.1.0]
+     * @since 12 dynamic
+     * @since 23 static
      */
     readonly detected: boolean;
   }
@@ -5328,35 +5338,44 @@ function getCameraManager(context: Context): CameraManager;
   }
 
   /**
-   * Scene detection query.
+   * 场景检测查询能力。
    *
-   * @interface SceneDetectionQuery
    * @syscap SystemCapability.Multimedia.Camera.Core
-   * @systemapi
-   * @since 12
+   * @systemapi [since 12 - 26.0.1]
+   * @publicapi [since 26.1.0]
+   * @atomicservice [since 26.1.0]
+   * @since 12 dynamic
+   * @since 23 static
    */
   interface SceneDetectionQuery {
     /**
-     * Check whether specified feature is supported.
+     * 查询是否支持指定特性。
      *
-     * @param { SceneFeatureType } type - Specified feature type.
-     * @returns { boolean } - Is specified feature supported.
-     * @throws { BusinessError } 202 - Not System Application, only throw in session usage.
+     * @param { SceneFeatureType } type - Scene feature.
+     * @returns { boolean } 返回是否支持指定特性。返回true表示支持，返回false表示不支持。
+     * @throws { BusinessError } 202 - Not System Application, only throw in session usage. [since 12 - 26.0.1]
      * @throws { BusinessError } 7400101 - Parameter missing or parameter type incorrect.
      * @syscap SystemCapability.Multimedia.Camera.Core
-     * @systemapi
-     * @since 12
+     * @systemapi [since 12 - 26.0.1]
+     * @publicapi [since 26.1.0]
+     * @atomicservice [since 26.1.0]
+     * @since 12 dynamic
+     * @since 23 static
      */
     isSceneFeatureSupported(type: SceneFeatureType): boolean;
   }
 
   /**
-   * Scene detection.
+   * 相机场景检测是指在识别到对应场景后，可以通过监听接口获取对应的场景信息，由应用按需启用针对该场景的功能增强，
+   * 比如，在检测到暗光增强场景后，系统将该场景信息返回给应用，应用启用该增强特性后，相机会拉长曝光时长，
+   * 以提升暗光的拍摄效果。继承[SceneDetectionQuery]{@link camera.SceneDetectionQuery}。
    *
-   * @interface SceneDetection
    * @syscap SystemCapability.Multimedia.Camera.Core
-   * @systemapi
-   * @since 12
+   * @systemapi [since 12 - 26.0.1]
+   * @publicapi [since 26.1.0]
+   * @atomicservice [since 26.1.0]
+   * @since 12 dynamic
+   * @since 23 static
    */
   interface SceneDetection extends SceneDetectionQuery {
     /**
@@ -5373,8 +5392,8 @@ function getCameraManager(context: Context): CameraManager;
     enableSceneFeature(type: SceneFeatureType, enabled: boolean): void;
 
     /**
-     * 使能指定特性，该接口应当在收到对应场景检测回调结果[SceneFeatureDetectionResult]
-     * {@link camera.SceneFeatureDetectionResult}之后调用。
+     * 启用或关闭场景特性，该接口应当在收到对应场景检测回调结果[SceneFeatureDetectionResult]
+     * {@link @ohos.multimedia.camera:camera .SceneFeatureDetectionResult}之后调用。
      *
      * @param { SceneFeatureType } type - 指定需要开启或关闭的特性。
      * @param { boolean } enable - true表明开启指定特性，false表明关闭指定特性。
@@ -5386,9 +5405,9 @@ function getCameraManager(context: Context): CameraManager;
      * @throws { BusinessError } 7400115 - Parameter out of the range. The type value is invalid. Check the
      *     SceneFeatureType enum for valid values.
      * @syscap SystemCapability.Multimedia.Camera.Core
-     * @stagemodeonly
+     * @stagemodelonly
      * @atomicservice [since 26.1.0]
-     * @since 12 dynamic&static
+     * @since 26.1.0 dynamic&static
      */
     setSceneFeatureEnabled(type: SceneFeatureType, enable: boolean): void;
   }
@@ -5517,7 +5536,9 @@ function getCameraManager(context: Context): CameraManager;
   }
 
   /**
-   * Photo session object.
+   * 拍照会话继承自[Session]{@link@ohos.multimedia.camera:camera.Session}，主要用于输出高画质效果的照片。
+   * 使用该会话时,需要添加相机输入[CameraInput]{@link@ohoss.multimedia.camera:camera.Camerainput}和拍照输出
+   * [PhotoOutput]{@link @ohos.multimedia.camera:camera.Photooutput}等。
    *
    * @interface PhotoSession
    * @extends Session, Flash, AutoExposure, Focus, Zoom, ColorManagement
@@ -5680,11 +5701,11 @@ function getCameraManager(context: Context): CameraManager;
     on(type: 'featureDetection', featureType: SceneFeatureType, callback: AsyncCallback<SceneFeatureDetectionResult>): void;
 
     /**
-     * 监听相机持性检测状态变化。使用callback异步回调。
+     * 监听相机特性检测状态变化。使用callback异步回调。
      *
-     * @param { SceneFeatureType } featureType - Feature type.
-     * @param { AsyncCallback<SceneFeatureDetectionResult> } callback - Callback used to get the detection result.
-     * @throws { BusinessError } 202 - Not System Application. [since 23 - 26.0.1]
+     * @param { SceneFeatureType } featureType - 指定特性。
+     * @param { AsyncCallback<SceneFeatureDetectionResult> } callback - 用于回调场景检测结果的回调函数。
+     * @throws { BusinessError } 202 - 非系统应用。[since 23 - 26.0.1]
      * @syscap SystemCapability.Multimedia.Camera.Core
      * @systemapi [since 23 - 26.0.1]
      * @publicapi [since 26.1.0]
@@ -5708,11 +5729,11 @@ function getCameraManager(context: Context): CameraManager;
     off(type: 'featureDetection', featureType: SceneFeatureType, callback?: AsyncCallback<SceneFeatureDetectionResult>): void;
 
     /**
-     * 注销监听相机持性检测状态变化。
+     * 注销监听相机特性检测状态变化。
      *
-     * @param { SceneFeatureType } featureType - Feature type.
-     * @param { AsyncCallback<SceneFeatureDetectionResult> } [callback] - Callback used to get the detection result.
-     * @throws { BusinessError } 202 - Not System Application. [since 23 - 26.0.1]
+     * @param { SceneFeatureType } featureType - 指定特性。
+     * @param { AsyncCallback<SceneFeatureDetectionResult> } [callback] - 用于回调场景检测结果的回调函数。
+     * @throws { BusinessError } 202 - 非系统应用。[since 23 - 26.0.1]
      * @syscap SystemCapability.Multimedia.Camera.Core
      * @systemapi [since 23 - 26.0.1]
      * @publicapi [since 26.1.0]
@@ -10358,7 +10379,7 @@ function getCameraManager(context: Context): CameraManager;
      *     <br>3. A dependent service feature is not supported.
      * @throws { BusinessError } 7400103 - Session not config.
      * @syscap SystemCapability.Multimedia.Camera.Core
-     * @stagemodeonly
+     * @stagemodelonly
      * @atomicservice [since 26.1.0 dynamic]
      * @since 26.1.0 dynamic&static
      */

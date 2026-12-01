@@ -252,6 +252,13 @@ public:
     */
     int32_t EnableAutoVideoFrameRate(bool enable);
 
+    /**
+     * @brief Set the auto video frame rate enable.
+     *
+     * @param boolean true/false to set/unset automatic frame rat respectively.
+     */
+    int32_t SetAutoVideoFrameRateEnable(bool enable);
+
 private:
     int32_t videoFormat_;
     Size videoSize_;
