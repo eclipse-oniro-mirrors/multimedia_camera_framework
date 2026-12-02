@@ -287,7 +287,8 @@ class PhotoOutput : public CaptureOutput {
 public:
     enum PhotoQualityPrioritization {
         HIGH_QUALITY = 0,
-        SPEED = 1
+        SPEED = 1,
+        LOW_QUALITY = 2
     };
     explicit PhotoOutput();
     explicit PhotoOutput(sptr<IBufferProducer> bufferProducer);

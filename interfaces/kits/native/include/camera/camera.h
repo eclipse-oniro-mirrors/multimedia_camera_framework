@@ -1734,6 +1734,11 @@ typedef enum Camera_PhotoQualityPrioritization {
      * Prefering speed over quality, even at the expense of quality.
      */
     CAMERA_PHOTO_QUALITY_PRIORITIZATION_SPEED = 1,
+
+    /**
+     * low quality photos.
+     */
+    CAMERA_PHOTO_QUALITY_PRIORITIZATION_LOW_QUALITY = 2,
 } Camera_PhotoQualityPrioritization;
 
 /**

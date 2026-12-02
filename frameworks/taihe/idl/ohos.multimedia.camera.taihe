@@ -2422,7 +2422,8 @@ enum VideoCodecType : i32{
 
 enum PhotoQualityPrioritization : i32{
   HIGH_QUALITY = 0,
-  SPEED = 1
+  SPEED = 1,
+  LOW_QUALITY = 2
 }
 
 struct ZoomRange {
