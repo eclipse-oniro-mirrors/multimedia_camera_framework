@@ -68,9 +68,9 @@ void NightSessionNapi::Init(napi_env env)
         flash_props, CameraSessionForSysNapi::flash_sys_props, auto_exposure_props, focus_props,
         CameraSessionForSysNapi::focus_sys_props, zoom_props, CameraSessionForSysNapi::zoom_sys_props,
         color_effect_sys_props, beauty_sys_props, color_management_props, manual_exposure_props, macro_props,
-        filter_props, scene_detection_props, scene_detection_cb_props,
-        CameraSessionForSysNapi::scene_detection_sys_props, composition_suggestion, gps_info_props,
-        night_sub_mode_props, image_stabilization_guide_props, CameraSessionForSysNapi::camera_ability_sys_props };
+        filter_props, CameraSessionForSysNapi::scene_detection_sys_props, composition_suggestion, gps_info_props,
+        night_sub_mode_props, image_stabilization_guide_props, CameraSessionForSysNapi::camera_ability_sys_props,
+        scene_detection_props, scene_detection_cb_props };
     std::vector<napi_property_descriptor> night_session_props = CameraNapiUtils::GetPropertyDescriptor(descriptors);
     status = napi_define_class(env, NIGHT_SESSION_NAPI_CLASS_NAME, NAPI_AUTO_LENGTH,
                                NightSessionNapiConstructor, nullptr,

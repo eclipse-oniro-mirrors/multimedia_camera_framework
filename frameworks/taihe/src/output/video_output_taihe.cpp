@@ -135,7 +135,7 @@ void VideoOutputImpl::SetAutoVideoFrameRateEnabled(bool enable)
         CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::INVALID_ARGUMENT, "get native object fail");
         return;
     }
-    int32_t retCode = videoOutput_->EnableAutoVideoFrameRate(enable);
+    int32_t retCode = videoOutput_->SetAutoVideoFrameRateEnable(enable);
     CHECK_PRINT_ELOG(!CameraUtilsTaihe::CheckError(retCode),
         "VideoOutputImpl::SetAutoVideoFrameRateEnabled fail %{public}d", retCode);
 }

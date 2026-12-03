@@ -1394,9 +1394,9 @@ void CameraSessionNapi::Init(napi_env env)
     napi_value ctorObj;
     std::vector<std::vector<napi_property_descriptor>> descriptors = { camera_process_props, camera_process_sys_props,
         stabilization_props, flash_props, flash_sys_props, auto_exposure_props, focus_props, focus_sys_props,
-        zoom_props, zoom_sys_props, filter_props, macro_props,  moon_capture_boost_props, scene_detection_props,
-        scene_detection_cb_props, color_management_props, preconfig_props, camera_output_capability_sys_props,
-        beauty_props, color_style_props };
+        zoom_props, zoom_sys_props, filter_props, macro_props,  moon_capture_boost_props, color_management_props,
+        preconfig_props, camera_output_capability_sys_props, beauty_props, color_style_props, scene_detection_props,
+        scene_detection_cb_props };
     std::vector<napi_property_descriptor> camera_session_props = CameraNapiUtils::GetPropertyDescriptor(descriptors);
     status = napi_define_class(env, CAMERA_SESSION_NAPI_CLASS_NAME, NAPI_AUTO_LENGTH,
                                CameraSessionNapiConstructor, nullptr,
@@ -3786,9 +3786,14 @@ napi_value CameraSessionNapi::SetSceneFeatureEnabled(napi_env env, napi_callback
     MEDIA_INFO_LOG("CameraSessionNapi::SetSceneFeatureEnabled:%{public}d", static_cast<int32_t>(isEnable));
     int32_t retCode = cameraSessionNapi->cameraSession_->EnableFeature(
         static_cast<SceneFeature>(sceneFeature), isEnable);
-    if (retCode == CameraErrorCode::OPERATION_NOT_ALLOWED ||
-        retCode == OHOS::CameraStandard::InnerErrorCode::OPERATION_NOT_ALLOWED_OF_UNSUPPORTED_FEATURE) {
-        CameraNapiUtils::ThrowError(env, CAPABILITY_NOT_SUPPORTED, "Operation not allowed");
+    if (retCode == CameraErrorCode::OPERATION_NOT_ALLOWED) {
+        CameraNapiUtils::ThrowError(env, CAPABILITY_NOT_SUPPORTED,
+            "Operation not allowed, The hardware does not support the capability.");
+        MEDIA_ERR_LOG("CameraSessionNapi::SetSceneFeatureEnabled Operation not allowed");
+        return nullptr;
+    } else if (retCode == OHOS::CameraStandard::InnerErrorCode::OPERATION_NOT_ALLOWED_OF_UNSUPPORTED_FEATURE) {
+        CameraNapiUtils::ThrowError(env, CAPABILITY_NOT_SUPPORTED,
+            "Operation not allowed, A dependent service feature is not supported.");
         MEDIA_ERR_LOG("CameraSessionNapi::SetSceneFeatureEnabled Operation not allowed");
         return nullptr;
     }

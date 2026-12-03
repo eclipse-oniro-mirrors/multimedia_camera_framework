@@ -1238,7 +1238,7 @@ napi_value VideoOutputNapi::SetAutoVideoFrameRateEnabled(napi_env env, napi_call
         return result;
     }
 
-    int32_t retCode = videoOutputNapi->videoOutput_->EnableAutoVideoFrameRate(isEnable);
+    int32_t retCode = videoOutputNapi->videoOutput_->SetAutoVideoFrameRateEnable(isEnable);
     if (!CameraNapiUtils::CheckError(env, retCode)) {
         MEDIA_ERR_LOG("VideoOutputNapi::SetAutoVideoFrameRateEnabled fail %{public}d", retCode);
     }

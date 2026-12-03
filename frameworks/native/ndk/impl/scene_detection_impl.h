@@ -26,7 +26,7 @@
 struct OH_Camera_SceneFeatureDetectionResult {
 public:
     OH_Camera_SceneFeatureDetectionResult(OH_Camera_SceneFeatureType featureType, bool isDetected)
-        : featureType_(featureType), isDetected(isDetected) {}
+        : featureType_(featureType), isDetected_(isDetected) {}
     ~OH_Camera_SceneFeatureDetectionResult() = default;
 
     OH_Camera_SceneFeatureType GetFeatureType() const;
@@ -34,7 +34,7 @@ public:
 
 private:
     OH_Camera_SceneFeatureType featureType_;
-    bool isDetected;
+    bool isDetected_;
 };
 
 struct OH_Camera_SceneDetection {
@@ -51,7 +51,7 @@ private:
     OHOS::wptr<OHOS::CameraStandard::CaptureSession> innerCaptureSession_;
     std::mutex callbackMutex;
     std::shared_ptr<OHOS::CameraStandard::FeatureDetectionStatusCallback> featureDetectionCallback_;
-    void* context = nullptr;
+    void* context_ = nullptr;
     OH_Camera_SceneDetection_OnFeatureDetection callback_ = nullptr;
 };
 

@@ -951,8 +951,6 @@ public:
     static const std::vector<napi_property_descriptor> beauty_props;
     static const std::vector<napi_property_descriptor> macro_props;
     static const std::vector<napi_property_descriptor> moon_capture_boost_props;
-    static const std::vector<napi_property_descriptor> scene_detection_props;
-    static const std::vector<napi_property_descriptor> scene_detection_cb_props;
     static const std::vector<napi_property_descriptor> color_management_props;
     static const std::vector<napi_property_descriptor> control_center_props;
     static const std::vector<napi_property_descriptor> preconfig_props;
@@ -975,6 +973,8 @@ public:
     static const std::vector<napi_property_descriptor> aperture_info_cb_props;
     static const std::vector<napi_property_descriptor> color_cube_props;
     static const std::vector<napi_property_descriptor> camera_switch_cb_props;
+    static const std::vector<napi_property_descriptor> scene_detection_props;
+    static const std::vector<napi_property_descriptor> scene_detection_cb_props;
     void RegisterExposureCallbackListener(const std::string& eventName, napi_env env, napi_value callback,
         const std::vector<napi_value>& args, bool isOnce, bool isAsync = true);
     void UnregisterExposureCallbackListener(

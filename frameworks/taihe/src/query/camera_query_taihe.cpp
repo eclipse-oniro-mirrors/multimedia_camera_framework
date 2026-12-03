@@ -1033,10 +1033,15 @@ void SceneDetectionImpl::SetSceneFeatureEnabled(SceneFeatureType type, bool enab
         return;
     }
     int32_t retCode = captureSession_->EnableFeature(feature, enabled);
-    if (retCode == OHOS::CameraStandard::OPERATION_NOT_ALLOWED ||
-        retCode == OHOS::CameraStandard::InnerErrorCode::OPERATION_NOT_ALLOWED_OF_UNSUPPORTED_FEATURE) {
+    if (retCode == OHOS::CameraStandard::OPERATION_NOT_ALLOWED) {
         CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::InnerErrorCode::CAPABILITY_NOT_SUPPORTED,
-            "Capability not supported.");
+            "Operation not allowed, The hardware does not support the capability.");
+        MEDIA_ERR_LOG("CameraSessionNapi::SetSceneFeatureEnabled Operation not allowed");
+        return;
+    } else if (retCode == OHOS::CameraStandard::InnerErrorCode::OPERATION_NOT_ALLOWED_OF_UNSUPPORTED_FEATURE) {
+        CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::InnerErrorCode::CAPABILITY_NOT_SUPPORTED,
+            "Operation not allowed, A dependent service feature is not supported.");
+        MEDIA_ERR_LOG("CameraSessionNapi::SetSceneFeatureEnabled Operation not allowed");
         return;
     }
     CHECK_RETURN_ELOG(!CameraUtilsTaihe::CheckError(retCode),

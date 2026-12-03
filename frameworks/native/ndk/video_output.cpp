@@ -231,9 +231,9 @@ Camera_ErrorCode OH_VideoOutput_GetVideoRotation(Camera_VideoOutput* videoOutput
  * @since 26.1.0
  * @version 1.0
  */
-bool OH_VideoOutput_IsAutoVideoFrameRateSupported(const Camera_VideoOutput* videoOutput)
+bool OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(const Camera_VideoOutput* videoOutput)
 {
-    MEDIA_DEBUG_LOG("OH_VideoOutput_IsAutoVideoFrameRateSupported is called.");
+    MEDIA_DEBUG_LOG("OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported is called.");
     CHECK_RETURN_RET_ELOG(videoOutput == nullptr, false, "Invalid argument, videoOutput is null!");
     return videoOutput->IsAutoVideoFrameRateSupported();
 }
@@ -242,9 +242,9 @@ bool OH_VideoOutput_IsAutoVideoFrameRateSupported(const Camera_VideoOutput* vide
  * @since 26.1.0
  * @version 1.0
  */
-Camera_ErrorCode OH_VideoOutput_SetAutoVideoFrameRateEnabled(Camera_VideoOutput* videoOutput, bool enable)
+Camera_ErrorCode OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(Camera_VideoOutput* videoOutput, bool enable)
 {
-    MEDIA_DEBUG_LOG("OH_VideoOutput_SetAutoVideoFrameRateEnabled is called.");
+    MEDIA_DEBUG_LOG("OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled is called.");
     CHECK_RETURN_RET_ELOG(videoOutput == nullptr, CAMERA_INVALID_ARGUMENT, "Invalid argument, videoOutput is null!");
     return videoOutput->SetAutoVideoFrameRateEnabled(enable);
 }

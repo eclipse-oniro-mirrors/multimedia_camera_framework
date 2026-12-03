@@ -76,7 +76,7 @@ OH_Camera_SceneDetection::~OH_Camera_SceneDetection()
         innerCaptureSession_->SetFeatureDetectionStatusCallback(nullptr);
     }
     featureDetectionCallback_.reset();
-    this->context = nullptr;
+    this->context_ = nullptr;
     callback_ = nullptr;
 }
 
@@ -98,7 +98,7 @@ Camera_ErrorCode OH_Camera_SceneDetection::SetSceneFeatureEnabled(
         "SetSceneFeatureEnabled innerCaptureSession is null");
     auto it = g_ndkToFwSceneFeature.find(type);
     int32_t ret = innerCaptureSession_->EnableFeature(it->second, enable);
-    if (ret == static_cast<int32_t>(OHOS::CameraStandard::CameraErrorCode::OPERATION_NOT_ALLOWED)) {
+    if (ret == static_cast<int32_t>(OHOS::CameraStandard::OPERATION_NOT_ALLOWED)) {
         return CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED;
     }
     return OHOS::CameraStandard::FrameworkToNdkCameraError(ret);
@@ -108,11 +108,11 @@ Camera_ErrorCode OH_Camera_SceneDetection::RegisterCallback(void* context,
     OH_Camera_SceneDetection_OnFeatureDetection callback)
 {
     MEDIA_INFO_LOG("OH_Camera_SceneDetection::RegisterCallback is called");
-    CHECK_RETURN_RET_ELOG(innerCaptureSession_ == nullptr, CAMERA_SERVICE_FATAL_ERROR,
+    CHECK_RETURN_RET_ELOG(innerCaptureSession_ == nullptr, CAMERA_INVALID_ARGUMENT,
         "RegisterCallback innerCaptureSession is null");
     CHECK_PRINT_ELOG(callback == nullptr, "RegisterCallback callback is null");
     std::lock_guard<std::mutex> lock(callbackMutex);
-    if (featureDetectionCallback_ != nullptr && this->context == context && callback_ == callback) {
+    if (featureDetectionCallback_ != nullptr && this->context_ == context && callback_ == callback) {
         MEDIA_INFO_LOG("RegisterCallback callback is already registered");
         return CAMERA_OK;
     }
@@ -120,7 +120,7 @@ Camera_ErrorCode OH_Camera_SceneDetection::RegisterCallback(void* context,
         std::make_shared<SceneFeatureDetectionStatusCallback>(context, callback);
     CHECK_RETURN_RET_ELOG(statusCallback == nullptr, CAMERA_SERVICE_FATAL_ERROR, "create innerCallback failed!");
     featureDetectionCallback_ = statusCallback;
-    this->context = context;
+    this->context_ = context;
     callback_ = callback;
     innerCaptureSession_->SetFeatureDetectionStatusCallback(statusCallback);
     return CAMERA_OK;
@@ -133,13 +133,13 @@ Camera_ErrorCode OH_Camera_SceneDetection::UnregisterCallback(void* context,
     CHECK_RETURN_RET_ELOG(innerCaptureSession_ == nullptr, CAMERA_INVALID_ARGUMENT,
         "UnregisterCallback innerCaptureSession is null");
     std::lock_guard<std::mutex> lock(callbackMutex);
-    if (featureDetectionCallback_ == nullptr || this->context != context || callback_ != callback) {
+    if (featureDetectionCallback_ == nullptr || this->context_ != context || callback_ != callback) {
         MEDIA_INFO_LOG("UnregisterCallback no registered callback matched");
         return CAMERA_OK;
     }
     innerCaptureSession_->SetFeatureDetectionStatusCallback(nullptr);
     featureDetectionCallback_.reset();
-    this->context = nullptr;
+    this->context_ = nullptr;
     callback_ = nullptr;
     return CAMERA_OK;
 }
@@ -151,5 +151,5 @@ OH_Camera_SceneFeatureType OH_Camera_SceneFeatureDetectionResult::GetFeatureType
 
 bool OH_Camera_SceneFeatureDetectionResult::IsSceneDetected() const
 {
-    return isDetected;
+    return isDetected_;
 }

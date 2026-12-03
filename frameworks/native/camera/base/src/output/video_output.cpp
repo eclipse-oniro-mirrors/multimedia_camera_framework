@@ -16,7 +16,6 @@
 #include "output/video_output.h"
 
 #include <sstream>
-
 #include "camera_log.h"
 #include "camera_manager.h"
 #include "camera_util.h"
@@ -786,14 +785,36 @@ int32_t VideoOutput::EnableAutoVideoFrameRate(bool enable)
     CHECK_RETURN_RET_ELOG(inputDevice == nullptr, CameraErrorCode::SESSION_NOT_CONFIG,
         "VideoOutput IsAutoVideoFrameRateSupported error!, inputDevice is nullptr");
     bool isSupportedAutoVideoFps = IsAutoVideoFrameRateSupported();
-    CHECK_RETURN_RET_ELOG(!isSupportedAutoVideoFps, InnerErrorCode::CAPABILITY_NOT_SUPPORTED,
+    CHECK_RETURN_RET_ELOG(!isSupportedAutoVideoFps, CameraErrorCode::INVALID_ARGUMENT,
         "VideoOutput::EnableAutoVideoFrameRate does not supported.");
     session->LockForControl();
     session->EnableAutoFrameRate(enable);
     session->UnlockForControl();
-    CHECK_EXECUTE(enable, CameraReportUtils::ReportAutoVideoFrameRateEnabled(enable, CameraErrorCode::SUCCESS));
     return CameraErrorCode::SUCCESS;
     // LCOV_EXCL_STOP
 }
+
+int32_t VideoOutput::SetAutoVideoFrameRateEnable(bool enable)
+{
+    MEDIA_INFO_LOG("VideoOutput::SetAutoVideoFrameRateEnable enable: %{public}d", enable);
+    auto session = GetSession();
+    CHECK_RETURN_RET_ELOG(session == nullptr, CameraErrorCode::SESSION_NOT_CONFIG,
+        "VideoOutput SetAutoVideoFrameRateEnable error!, session is nullptr");
+    // LCOV_EXCL_START
+    auto inputDevice = session->GetInputDevice();
+    CHECK_RETURN_RET_ELOG(inputDevice == nullptr, CameraErrorCode::SESSION_NOT_CONFIG,
+        "VideoOutput SetAutoVideoFrameRateEnable error!, inputDevice is nullptr");
+    bool isSupportedAutoVideoFps = IsAutoVideoFrameRateSupported();
+    CHECK_RETURN_RET_ELOG(!isSupportedAutoVideoFps, InnerErrorCode::CAPABILITY_NOT_SUPPORTED,
+        "VideoOutput::SetAutoVideoFrameRateEnable does not supported.");
+    session->LockForControl();
+    session->EnableAutoFrameRate(enable);
+    session->UnlockForControl();
+    CHECK_EXECUTE(enable, CameraReportUtils::ReportAutoVideoFrameRateEnabled(
+        enable, CameraErrorCode::SUCCESS, CameraManager::GetInstance()->GetBundleName()));
+    return CameraErrorCode::SUCCESS;
+    // LCOV_EXCL_STOP
+}
+
 } // namespace CameraStandard
 } // namespace OHOS

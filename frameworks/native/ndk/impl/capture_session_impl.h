@@ -308,6 +308,6 @@ public:
 private:
     OHOS::sptr<OHOS::CameraStandard::CaptureSession> innerCaptureSession_;
     mutable std::shared_ptr<OH_Camera_SceneDetection> sceneDetection_;
-    mutable std::mutex sceneDetectionMutex;
+    mutable std::mutex sceneDetectionMutex_;
 };
 #endif // OHOS_CAPTURE_SESSION_IMPL_H
