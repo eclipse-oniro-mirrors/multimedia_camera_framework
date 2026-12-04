@@ -94,6 +94,7 @@ common_external_deps = [
   "c_utils:utils",
   "graphic_surface:buffer_handle",
   "graphic_surface:surface",
+  "hdf_core:libhdi",
   "hilog:libhilog",
   "hisysevent:libhisysevent",
   "hitrace:hitrace_meter",

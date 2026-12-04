@@ -1877,6 +1877,9 @@ void HStreamOperator::SetCameraPhotoProxyInfo(sptr<CameraServerPhotoProxy> camer
 {
     // LCOV_EXCL_START
     cameraPhotoProxy->SetShootingMode(opMode_);
+    Media::MovingPhotoOperation movingPhotoOperation;
+    movingPhotoOperation.supportLuminanceTransfer = IsMovingPhotoLuminanceTransferSupported() ? 1 : 0;
+    cameraPhotoProxy->SetMovingPhotoOperation(movingPhotoOperation);
     int32_t captureId = cameraPhotoProxy->GetCaptureId();
     std::string imageId = cameraPhotoProxy->GetPhotoId();
     isBursting = false;
@@ -1977,6 +1980,20 @@ bool HStreamOperator::IsIpsRotateSupported()
     }
     MEDIA_INFO_LOG("HstreamOperator IsIpsRotateSupported %{public}d", ipsRotateSupported);
     return ipsRotateSupported;
+}
+
+bool HStreamOperator::IsMovingPhotoLuminanceTransferSupported()
+{
+    // LCOV_EXCL_START
+    bool luminanceTransferSupported = false;
+    camera_metadata_item_t item;
+    bool ret = GetDeviceAbilityByMeta(OHOS_ABILITY_MOVING_PHOTO_LUMINANCE_TRANSFER_SUPPORTED, &item);
+    if (ret && item.count > 0 && item.data.u8 != nullptr) {
+        luminanceTransferSupported = static_cast<bool>(item.data.u8[0]);
+    }
+    MEDIA_INFO_LOG("HstreamOperator IsMovingPhotoLuminanceTransferSupported %{public}d", luminanceTransferSupported);
+    return luminanceTransferSupported;
+    // LCOV_EXCL_STOP
 }
 
 bool HStreamOperator::IsCaptureStreamExist()

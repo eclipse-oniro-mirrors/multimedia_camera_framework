@@ -15,10 +15,15 @@
 
 #ifndef OHOS_CAMERA_PICTURE_INTERFACE_H
 #define OHOS_CAMERA_PICTURE_INTERFACE_H
+#include <vector>
+
 #include "parcel.h"
 #include "surface_buffer.h"
 namespace OHOS::Media {
     class Picture;
+}
+namespace OHOS::HDI::Base {
+    class NativeBuffer;
 }
 /**
  * @brief Internal usage only, for camera framework interacts with photo asset related interfaces.
@@ -60,6 +65,8 @@ public:
 #endif
     virtual void DumpMainPixel(const std::string& title) = 0;
     virtual std::pair<std::unique_ptr<uint8_t[]>, int64_t> Encode(const std::string& encodeFormat) const = 0;
+    virtual std::vector<sptr<HDI::Base::NativeBuffer>> DecodeMovingPhotoCover(
+        const std::vector<std::string>& paths) = 0;
 };
 typedef PictureIntf* (*GetPictureAdapter)();
 } // namespace OHOS::CameraStandard

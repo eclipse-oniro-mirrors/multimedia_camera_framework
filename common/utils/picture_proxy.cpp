@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+#include "base/native_buffer.h"
 #include "picture_proxy.h"
 #include "camera_log.h"
 #include "ipc_skeleton.h"
@@ -154,6 +155,13 @@ std::pair<std::unique_ptr<uint8_t[]>, int64_t> PictureProxy::Encode(const std::s
     std::shared_ptr<PictureIntf> pictureIntf = GetPictureIntf();
     CHECK_RETURN_RET_ELOG(!pictureIntf, {}, "PictureProxy::Encode pictureIntf is nullptr");
     return pictureIntf->Encode(encodeFormat);
+}
+
+std::vector<sptr<HDI::Base::NativeBuffer>> PictureProxy::DecodeMovingPhotoCover(const std::vector<std::string>& paths)
+{
+    std::shared_ptr<PictureIntf> pictureIntf = GetPictureIntf();
+    CHECK_RETURN_RET_ELOG(!pictureIntf, {}, "PictureProxy::DecodeMovingPhotoCover pictureIntf is nullptr");
+    return pictureIntf->DecodeMovingPhotoCover(paths);
 }
 // LCOV_EXCL_STOP
 }  // namespace CameraStandard

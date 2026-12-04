@@ -16,6 +16,7 @@
 package OHOS.CameraStandard.DeferredProcessing;
 import IDeferredVideoProcessingSessionCallback;
 sequenceable IpcFileDescriptor..OHOS.IPCFileDescriptor;
+sequenceable DpsMetadataInfo..OHOS.CameraStandard.DpsMetadata;
 
 interface IDeferredVideoProcessingSession{
   [ipccode 1] void BeginSynchronize();
@@ -30,4 +31,6 @@ interface IDeferredVideoProcessingSession{
   [ipccode 9] void AddVideo([in] String videoId, [in] List<String> srcPaths, [in] String temp1Path, [in] String temp2Path);
   [ipccode 10] void AddVideo([in] String videoId, [in] List<String> srcPaths, [in] String temp1Path, [in] String temp2Path,
       [in] String editPath);
+  [ipccode 11] void AddVideo([in] String videoId, [in] List<String> srcPaths, [in] List<String> srcImagePaths,
+      [in] List<String> tempPaths, [in] DpsMetadata metadata);
 }

@@ -16,6 +16,7 @@
 #ifndef OHOS_CAMERA_DPS_VIDEO_INFO_H
 #define OHOS_CAMERA_DPS_VIDEO_INFO_H
 
+#include <cstdint>
 #include <fcntl.h>
 #include <string>
 #include <vector>
@@ -23,6 +24,7 @@
 namespace OHOS {
 namespace CameraStandard {
 class PictureIntf;
+class DpsMetadata;
 namespace DeferredProcessing {
 class VideoInfo {
 public:
@@ -30,6 +32,10 @@ public:
         const std::string& moviePath = "");
     VideoInfo(const std::vector<std::string>& srcPaths, const std::string& temp1Path, const std::string& temp2Path,
         const std::string& moviePath = "");
+    VideoInfo(const std::vector<std::string>& srcPaths, const std::vector<std::string>& srcImagePaths,
+        const std::string& temp1Path, const std::string& temp2Path);
+    VideoInfo(const std::vector<std::string>& srcPaths, const std::vector<std::string>& srcImagePaths,
+        const std::string& temp1Path, const std::string& temp2Path, const DpsMetadata& metadata);
     ~VideoInfo() = default;
 
     inline const std::string& GetSrcPath() const
@@ -52,6 +58,14 @@ public:
     {
         return moviePath_;
     }
+    inline const std::vector<std::string>& GetSrcImagePaths() const
+    {
+        return srcImagePaths_;
+    }
+    inline int32_t GetSupportLuminanceTransfer() const
+    {
+        return supportLuminanceTransfer_;
+    }
 
 private:
     std::string srcPath_;
@@ -59,6 +73,8 @@ private:
     std::string temp1Path_;
     std::string temp2Path_;
     std::string moviePath_;
+    std::vector<std::string> srcImagePaths_;
+    int32_t supportLuminanceTransfer_ {0};
 };
 } // namespace DeferredProcessing
 } // namespace CameraStandard

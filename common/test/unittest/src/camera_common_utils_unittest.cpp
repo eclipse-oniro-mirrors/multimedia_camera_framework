@@ -19,6 +19,8 @@
 #include <gtest/gtest.h>
 #include <thread>
 
+#include "gmock/gmock.h"
+#include "base/native_buffer.h"
 #include "camera_dynamic_loader.h"
 #include "camera_log.h"
 #include "dp_log.h"
@@ -1004,6 +1006,69 @@ HWTEST_F(CameraCommonUtilsUnitTest, CameraPictureProxy_Test_004, TestSize.Level0
     pictureProxy->Marshalling(data);
     pictureProxy->UnmarshallingPicture(data);
     MEDIA_INFO_LOG("CameraPictureProxy_Test_004 End");
+}
+
+class CoverPictureInterfaceMock : public PictureIntf {
+public:
+    MOCK_METHOD(void, Create, (sptr<SurfaceBuffer>&), (override));
+    MOCK_METHOD(void, SetAuxiliaryPicture, (sptr<SurfaceBuffer>&, CameraAuxiliaryPictureType), (override));
+    MOCK_METHOD(bool, Marshalling, (Parcel&), (const, override));
+    MOCK_METHOD(void, UnmarshallingPicture, (Parcel&), (override));
+    MOCK_METHOD(int32_t, SetExifMetadata, (sptr<SurfaceBuffer>&), (override));
+    MOCK_METHOD(bool, SetMaintenanceData, (sptr<SurfaceBuffer>&), (override));
+    MOCK_METHOD(void, RotatePicture, (), (override));
+    MOCK_METHOD(bool, ResizeLcdPicture, (), (override));
+    MOCK_METHOD(void, DumpMainPicture, (), (override));
+    MOCK_METHOD(uint32_t, SetXtStyleMetadataBlob, (const uint8_t*, uint32_t), (override));
+#ifdef CAMERA_CAPTURE_YUV
+    MOCK_METHOD(std::shared_ptr<Media::Picture>, GetPicture, (), (const, override));
+#endif
+    MOCK_METHOD(void, DumpMainPixel, (const std::string&), (override));
+    MOCK_METHOD((std::pair<std::unique_ptr<uint8_t[]>, int64_t>), Encode, (const std::string&), (const, override));
+    MOCK_METHOD((std::vector<sptr<HDI::Base::NativeBuffer>>), DecodeMovingPhotoCover,
+        (const std::vector<std::string>&), (override));
+};
+
+/** @tc.name: DecodeMovingPhotoCover_001
+ * @tc.desc: Forward candidate order and preserve both returned buffer references.
+ * @tc.type: FUNC
+ * @tc.require: SR20260821251445
+ */
+HWTEST_F(CameraCommonUtilsUnitTest, DecodeMovingPhotoCover_001, TestSize.Level1)
+{
+    auto picture = std::make_shared<testing::NiceMock<CoverPictureInterfaceMock>>();
+    auto proxy = std::make_shared<PictureProxy>(nullptr, picture);
+    const std::vector<std::string> paths {"edited-cover", "original-cover"};
+    const std::vector<sptr<HDI::Base::NativeBuffer>> buffers {
+        sptr<HDI::Base::NativeBuffer>::MakeSptr(), sptr<HDI::Base::NativeBuffer>::MakeSptr()};
+    EXPECT_CALL(*picture, DecodeMovingPhotoCover(paths)).WillOnce(testing::Return(buffers));
+    EXPECT_EQ(proxy->DecodeMovingPhotoCover(paths), buffers);
+}
+
+/** @tc.name: DecodeMovingPhotoCover_002
+ * @tc.desc: Return no buffers when the dynamic adapter interface is unavailable.
+ * @tc.type: FUNC
+ * @tc.require: SR20260821251445
+ */
+HWTEST_F(CameraCommonUtilsUnitTest, DecodeMovingPhotoCover_002, TestSize.Level2)
+{
+    auto proxy = std::make_shared<PictureProxy>(nullptr, nullptr);
+    EXPECT_TRUE(proxy->DecodeMovingPhotoCover({"cover"}).empty());
+}
+
+/** @tc.name: DecodeMovingPhotoCover_003
+ * @tc.desc: Preserve the adapter failure result without creating fallback buffers.
+ * @tc.type: FUNC
+ * @tc.require: SR20260821251445
+ */
+HWTEST_F(CameraCommonUtilsUnitTest, DecodeMovingPhotoCover_003, TestSize.Level2)
+{
+    auto picture = std::make_shared<testing::NiceMock<CoverPictureInterfaceMock>>();
+    auto proxy = std::make_shared<PictureProxy>(nullptr, picture);
+    const std::vector<std::string> paths {"invalid-cover"};
+    EXPECT_CALL(*picture, DecodeMovingPhotoCover(paths))
+        .WillOnce(testing::Return(std::vector<sptr<HDI::Base::NativeBuffer>>{}));
+    EXPECT_TRUE(proxy->DecodeMovingPhotoCover(paths).empty());
 }
 
 #ifdef CAMERA_CAPTURE_YUV

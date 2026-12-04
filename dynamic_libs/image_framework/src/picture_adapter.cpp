@@ -15,6 +15,7 @@
 
 
 #include <memory>
+#include "base/native_buffer.h"
 #include "securec.h"
 #include <fstream>
 #include "dfx_report.h"
@@ -395,6 +396,53 @@ uint32_t PictureAdapter::SetXtStyleMetadataBlob(const uint8_t *source, const uin
 std::shared_ptr<Media::Picture> PictureAdapter::GetPicture() const
 {
     return picture_;
+}
+
+std::vector<sptr<HDI::Base::NativeBuffer>> PictureAdapter::DecodeMovingPhotoCover(const std::vector<std::string>& paths)
+{
+    MEDIA_INFO_LOG("DecodeMovingPhotoCover enter");
+    CHECK_RETURN_RET_ELOG(paths.empty(), {}, "DecodeMovingPhotoCover paths is empty");
+    std::vector<sptr<HDI::Base::NativeBuffer>> outputBuffers {};
+    for (const auto& path : paths) {
+        if (path.empty()) {
+            continue;
+        }
+        char canonicalPath[PATH_MAX] = {0};
+        if (realpath(path.c_str(), canonicalPath) == nullptr) {
+            MEDIA_ERR_LOG("Invalid cover path in paths[%{public}zu].", &path - &paths[0]);
+            continue;
+        }
+        uint32_t error = 0;
+        MEDIA_INFO_LOG("DecodeMovingPhotoCover canonicalPath: %{private}s", canonicalPath);
+        std::unique_ptr<ImageSource> imageSource = Media::ImageSource::CreateImageSource(canonicalPath,
+            Media::SourceOptions{}, error);
+        CHECK_RETURN_RET_ELOG(!imageSource || error != 0, outputBuffers,
+            "Create cover image source failed, error: %{public}u", error);
+        DecodingOptionsForPicture opts;
+        opts.desireAuxiliaryPictures.insert(AuxiliaryPictureType::GAINMAP);
+        std::unique_ptr<Media::Picture> coverPicture = imageSource->CreatePicture(opts, error);
+        CHECK_RETURN_RET_ELOG(!coverPicture || error != 0, outputBuffers,
+            "Create cover picture failed, error: %{public}u", error);
+        return CreateCoverBuffers(coverPicture->GetMainPixel(), coverPicture->GetGainmapPixelMap());
+    }
+    return outputBuffers;
+}
+
+std::vector<sptr<HDI::Base::NativeBuffer>> PictureAdapter::CreateCoverBuffers(
+    const std::shared_ptr<PixelMap>& mainPixelMap, const std::shared_ptr<PixelMap>& gainmapPixelMap)
+{
+    MEDIA_INFO_LOG("CreateCoverBuffers enter");
+    CHECK_RETURN_RET_ELOG(!gainmapPixelMap || !mainPixelMap, {}, "cover gainmapPixelMap or mainPixelmap is nullptr");
+    auto mainPixelMapSurface = static_cast<SurfaceBuffer*>(mainPixelMap->GetFd());
+    auto gainmapPixelMapSurface = static_cast<SurfaceBuffer*>(gainmapPixelMap->GetFd());
+    CHECK_RETURN_RET_ELOG(!mainPixelMapSurface || !gainmapPixelMapSurface, {},
+        "mainPixelMapSurface or gainmapPixelMapSurface is nullptr");
+    auto mainBuffer = sptr<HDI::Base::NativeBuffer>::MakeSptr(mainPixelMapSurface->GetBufferHandle());
+    auto gainmapBuffer = sptr<HDI::Base::NativeBuffer>::MakeSptr(gainmapPixelMapSurface->GetBufferHandle());
+    CHECK_RETURN_RET_ELOG(!mainBuffer || !gainmapBuffer || mainBuffer->GetBufferHandle() == nullptr ||
+        gainmapBuffer->GetBufferHandle() == nullptr, {}, "Create cover NativeBuffer failed");
+    MEDIA_INFO_LOG("CreateCoverBuffers successfully created main and gainmap buffers");
+    return {mainBuffer, gainmapBuffer};
 }
 
 bool PictureAdapter::ResizeLcdPicture()

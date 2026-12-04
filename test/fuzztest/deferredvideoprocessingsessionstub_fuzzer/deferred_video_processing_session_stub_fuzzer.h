@@ -66,6 +66,14 @@ public:
     {
         return 0;
     }
+    int32_t AddVideo(const std::string& videoId,
+        const std::vector<std::string>& srcPaths,
+        const std::vector<std::string>& srcImagePaths,
+        const std::vector<std::string>& tempPaths,
+        const DpsMetadata& metadata) override
+    {
+        return 0;
+    }
     int32_t RemoveVideo(
         const std::string& videoId,
         bool restorable) override

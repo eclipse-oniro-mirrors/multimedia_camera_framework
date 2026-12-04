@@ -139,6 +139,26 @@ int32_t DeferredVideoProcessingSession::RemoveVideo(const std::string& videoId, 
     return ret;
 }
 
+int32_t DeferredVideoProcessingSession::AddVideo(const std::string& videoId,
+    const std::vector<std::string>& srcPaths, const std::vector<std::string>& srcImagePaths,
+    const std::vector<std::string>& tempPaths, const DpsMetadata& metadata)
+{
+    DP_CHECK_ERROR_RETURN_RET_LOG(tempPaths.size() <= 1, DP_INVALID_PARAM,
+        "At least two temporary paths are required.");
+    auto info = std::make_unique<VideoInfo>(srcPaths, srcImagePaths, tempPaths[0], tempPaths[1], metadata);
+    if (inSync_.load()) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        DP_INFO_LOG("AddVideo inSync!");
+        videoIds_.emplace(videoId, std::move(info));
+        return DP_OK;
+    }
+
+    auto ret = DPS_SendCommand<AddVideoCommand>(userId_, videoId, std::move(info));
+    DP_INFO_LOG("DPS_VIDEO: AddVideo videoId: %{public}s, ret: %{public}d", videoId.c_str(), ret);
+    DfxVideoReport::GetInstance().ReportAddVideoEvent(videoId, GetDpsCallerInfo());
+    return ret;
+}
+
 int32_t DeferredVideoProcessingSession::RestoreVideo(const std::string& videoId)
 {
     DP_CHECK_RETURN_RET_LOG(inSync_.load(), DP_OK, "RestoreVideo inSync!");

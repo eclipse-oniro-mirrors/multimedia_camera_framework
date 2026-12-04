@@ -15,6 +15,7 @@
 
 #include "video_info.h"
 
+#include "dps_metadata_info.h"
 #include "dp_log.h"
 #include "dp_utils.h"
 
@@ -38,6 +39,23 @@ VideoInfo::VideoInfo(const std::vector<std::string>& srcPaths, const std::string
     if (!srcPaths_.empty()) {
         srcPath_ = srcPaths_[0];
     }
+}
+
+VideoInfo::VideoInfo(const std::vector<std::string>& srcPaths, const std::vector<std::string>& srcImagePaths,
+    const std::string& temp1Path, const std::string& temp2Path)
+    : VideoInfo(srcPaths, temp1Path, temp2Path)
+{
+    srcImagePaths_ = srcImagePaths;
+}
+
+VideoInfo::VideoInfo(const std::vector<std::string>& srcPaths, const std::vector<std::string>& srcImagePaths,
+    const std::string& temp1Path, const std::string& temp2Path, const DpsMetadata& metadata)
+    : VideoInfo(srcPaths, srcImagePaths, temp1Path, temp2Path)
+{
+    int32_t support = 0;
+    auto ret = metadata.Get(SUPPORT_LUMINANCE_TRANSFER, support);
+    DP_CHECK_EXECUTE(ret == DPS_METADATA_OK, supportLuminanceTransfer_ = support);
+    DP_INFO_LOG("VideoInfo: supportLuminanceTransfer_ = %d, metadataGetResult = %d", supportLuminanceTransfer_, ret);
 }
 } // namespace DeferredProcessing
 } // namespace CameraStandard

@@ -387,6 +387,7 @@ private:
     void UpdateMuteSetting(bool muteMode, std::shared_ptr<OHOS::Camera::CameraMetadata> &settings);
     int32_t GetSensorOritation();
     bool IsIpsRotateSupported();
+    bool IsMovingPhotoLuminanceTransferSupported();
     void ProcessRepeatStream(const sptr<HStreamRepeat>& repeatStream, int32_t captureId,
         const OHOS::HDI::Camera::V1_5::CaptureEndedInfoExt_v1_4& captureInfo);
 

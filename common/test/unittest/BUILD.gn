@@ -53,6 +53,7 @@ ohos_unittest("camera_common_utils_test") {
     "c_utils:utils",
     "drivers_interface_camera:metadata",
     "googletest:gmock_main",
+    "hdf_core:libhdi",
     "hilog:libhilog",
     "init:libbegetutil",
     "hisysevent:libhisysevent",

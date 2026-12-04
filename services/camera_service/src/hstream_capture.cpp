@@ -2292,6 +2292,14 @@ void HStreamCapture::SetCameraPhotoProxyInfo(sptr<CameraServerPhotoProxy> camera
         uint8_t status = item.data.u8[0];
         cameraPhotoProxy->SetStageVideoTaskStatus(status);
     }
+    Media::MovingPhotoOperation movingPhotoOperation {};
+    if (hStreamOperatorSptr_->GetDeviceAbilityByMeta(OHOS_ABILITY_MOVING_PHOTO_LUMINANCE_TRANSFER_SUPPORTED, &item) &&
+        item.count > 0 && item.data.u8 != nullptr) {
+        movingPhotoOperation.supportLuminanceTransfer = item.data.u8[0] == 1;
+    }
+    MEDIA_INFO_LOG("SetCameraPhotoProxyInfo movingPhotoOperation.supportLuminanceTransfer: %{public}d",
+        movingPhotoOperation.supportLuminanceTransfer);
+    cameraPhotoProxy->SetMovingPhotoOperation(movingPhotoOperation);
 }
 
 int32_t HStreamCapture::UpdateMediaLibraryPhotoAssetProxy(sptr<CameraServerPhotoProxy> cameraPhotoProxy)

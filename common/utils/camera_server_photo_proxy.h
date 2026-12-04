@@ -82,6 +82,8 @@ public:
     int32_t GetVideoEnhancementType() override;
     void SetVideoEnhancementType(int32_t videoEnhancementType);
     void SetHighQuality(bool isHigh);
+    void SetMovingPhotoOperation(const Media::MovingPhotoOperation& movingPhotoOperation);
+    Media::MovingPhotoOperation GetMovingPhotoOperation() override;
 
 private:
     std::unique_ptr<uint8_t[]> buffer_ = nullptr;
@@ -111,6 +113,7 @@ private:
     uint8_t stageVideoTaskStatus_;
     bool isVideo_ = false;
     int32_t videoEnhancementType_;
+    Media::MovingPhotoOperation movingPhotoOperation_ {};
     int32_t CameraFreeBufferHandle(BufferHandle *handle);
 };
 } // namespace CameraStandard

@@ -65,6 +65,7 @@ class CameraServerPhotoProxy : public PhotoProxy {
 public:
     CameraServerPhotoProxy();
     virtual ~CameraServerPhotoProxy();
+    CameraServerPhotoProxy& operator=(const CameraServerPhotoProxy& rhs);
     void GetServerPhotoProxyInfo(sptr<SurfaceBuffer>& surfaceBuffer);
     void ReadFromParcel(MessageParcel &parcel);
     std::string GetTitle() override;
@@ -98,8 +99,15 @@ public:
     void SetLongitude(double longitude);
     void UpdateServerPhotoProxyInfo(
     std::unique_ptr<uint8_t[]>&& buffer, size_t bufferSize, PhotoFormat format);
+    void SetPhotoId(std::string photoId);
+    int32_t GetVideoEnhancementType() override;
+    void SetVideoEnhancementType(int32_t videoEnhancementType);
+    void SetHighQuality(bool isHigh);
+    void SetMovingPhotoOperation(const Media::MovingPhotoOperation& movingPhotoOperation);
+    Media::MovingPhotoOperation GetMovingPhotoOperation() override;
 
 private:
+    std::unique_ptr<uint8_t[]> buffer_ = nullptr;
     uint32_t cloudImageEnhanceFlag_;
     BufferHandle* bufferHandle_;
     int32_t format_;
@@ -125,6 +133,8 @@ private:
     int32_t imageFormat_;
     uint8_t stageVideoTaskStatus_;
     bool isVideo_ = false;
+    int32_t videoEnhancementType_;
+    Media::MovingPhotoOperation movingPhotoOperation_ {};
     int32_t CameraFreeBufferHandle(BufferHandle *handle);
 };
 } // namespace CameraStandard

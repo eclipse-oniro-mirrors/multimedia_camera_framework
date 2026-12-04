@@ -46,6 +46,7 @@ public:
     void DumpMainPixel(const std::string& title) override;
     void DumpMainPicture() override;
     std::pair<std::unique_ptr<uint8_t[]>, int64_t> Encode(const std::string& encodeFormat) const override;
+    std::vector<sptr<HDI::Base::NativeBuffer>> DecodeMovingPhotoCover(const std::vector<std::string>& paths) override;
 private:
     // Keep the order of members in this class, the bottom member will be destroyed first
     std::shared_ptr<Dynamiclib> pictureLib_ = nullptr;
