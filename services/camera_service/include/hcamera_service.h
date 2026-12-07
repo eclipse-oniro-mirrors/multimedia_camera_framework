@@ -464,9 +464,13 @@ private:
     void HandleNonPrivilegedAppForSharedDevice(const std::string& cameraId, pid_t callerPid,
         sptr<HCameraDevice>& deviceForWrapper, bool& isSharedDevice);
 #ifdef CAMERA_PRIORITY_SCHED
-    void HandleCameraPriorityPreempt(const std::string& cameraId, pid_t callerPid, uint32_t callerToken);
-    void HandleSessionPriorityPreempt(pid_t callerPid, uint32_t callerToken);
+    bool HandleCameraPriorityPreempt(const std::string& cameraId, pid_t callerPid, uint32_t callerToken);
+    void ReleasePreemptSessions(const std::string& cameraId, const std::vector<pid_t>& preemptPids);
+    void ReleasePreemptDevices(const std::string& cameraId, const std::vector<pid_t>& preemptPids);
+    void ClosePreemptCameraDevice(const sptr<HCameraDeviceWrapper>& wrapper);
+    bool HandleSessionPriorityPreempt(pid_t callerPid, uint32_t callerToken);
     void SortActiveHoldersPrivilegeFirst(std::vector<sptr<HCameraDeviceHolder>>& holders);
+    void FilterHoldersByActiveCameras(std::vector<sptr<HCameraDeviceHolder>>& holders);
     sptr<HCameraDeviceHolder> CreatePriorityRequestHolder(pid_t callerPid, uint32_t callerToken,
         const sptr<HCameraDevice>& device);
     std::vector<pid_t> GetPreemptPidFromPlugin(const std::string& cameraId,

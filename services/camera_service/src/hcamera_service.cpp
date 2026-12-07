@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <string>
 #include <unordered_set>
+#include <set>
 #include <utility>
 #include <vector>
 #include <tuple>
@@ -1103,7 +1104,12 @@ int32_t HCameraService::CreateCameraDevice(const string& cameraId, sptr<ICameraD
     sptr<HCameraDevice> deviceForWrapper = nullptr;
     bool isSharedDevice = false;
 #ifdef CAMERA_PRIORITY_SCHED
-    HandleCameraPriorityPreempt(cameraId, callerPid, callerToken);
+    if (!HandleCameraPriorityPreempt(cameraId, callerPid, callerToken)) {
+        MEDIA_INFO_LOG("HCameraService::CreateCameraDevice preempted by single pid, return ok, "
+            "Id:%{public}s, pid:%{public}d", cameraId.c_str(), callerPid);
+        CHECK_RETURN_RET_ELOG(true, CAMERA_ALLOC_ERROR, "HCameraService::CreateCameraDevice "
+            "Currently, there are exclusive applications");
+    }
 #endif
     if (isPrivilegeApp) {
         sptr<HSharedCameraDevice> sharedDevice =
@@ -1168,16 +1174,85 @@ int32_t HCameraService::CreateCameraDevice(const string& cameraId, sptr<ICameraD
 }
 
 #ifdef CAMERA_PRIORITY_SCHED
-void HCameraService::HandleCameraPriorityPreempt(const std::string& cameraId, pid_t callerPid, uint32_t callerToken)
+bool HCameraService::HandleCameraPriorityPreempt(const std::string& cameraId, pid_t callerPid, uint32_t callerToken)
 {
+    // cameras_为空时无设备可抢占，直接返回true
+    {
+        std::lock_guard<std::mutex> lock(camerasMutex_);
+        if (cameras_.empty()) {
+            MEDIA_INFO_LOG("HCameraService::HandleCameraPriorityPreempt cameras_ empty, cameraId:%{public}s",
+                cameraId.c_str());
+            return true;
+        }
+    }
     auto activeHolders = HCameraDeviceManager::GetInstance()->GetActiveCameraHolders();
+    // 与cameras_做校验: holder在cameras_中存在(pid+cameraId匹配)则保留，否则视为残留数据删除
+    FilterHoldersByActiveCameras(activeHolders);
     SortActiveHoldersPrivilegeFirst(activeHolders);
     sptr<HCameraDeviceHolder> requestHolder = CreatePriorityRequestHolder(callerPid, callerToken, nullptr);
-    CHECK_RETURN(requestHolder == nullptr);
+    if (requestHolder == nullptr) {
+        MEDIA_INFO_LOG("HCameraService::HandleCameraPriorityPreempt requestHolder is null, cameraId:%{public}s",
+            cameraId.c_str());
+        return true;
+    }
     std::vector<pid_t> preemptPids = GetPreemptPidFromPlugin(cameraId, activeHolders, requestHolder);
-    CHECK_RETURN(preemptPids.empty());
+    // 情况1: preemptPids为空，不做任何处理
+    if (preemptPids.empty()) {
+        MEDIA_INFO_LOG("HCameraService::HandleCameraPriorityPreempt no preempt pid, cameraId:%{public}s",
+            cameraId.c_str());
+        return true;
+    }
+    // 情况2: preemptPids仅有一个pid且不等于callerPid，CreateCameraDevice直接返回CAMERA_OK
+    if (preemptPids.size() == 1 && preemptPids.front() != callerPid) {
+        MEDIA_INFO_LOG("HCameraService::HandleCameraPriorityPreempt single preempt pid:%{public}d "
+            "not caller pid:%{public}d, skip create, cameraId:%{public}s",
+            preemptPids.front(), callerPid, cameraId.c_str());
+        return false;
+    }
+    // 情况3: preemptPids非空，pid在preemptPids中的数据保留，cameraId不一致的也保留，
+    // 其余的停流、关闭session会话并关闭镜头
+    MEDIA_INFO_LOG("HCameraService::HandleCameraPriorityPreempt preempt pids size:%{public}zu, "
+        "first pid:%{public}d, cameraId:%{public}s", preemptPids.size(), preemptPids.front(),
+        cameraId.c_str());
+    ReleasePreemptSessions(cameraId, preemptPids);
+    ReleasePreemptDevices(cameraId, preemptPids);
+    return true;
+}
+
+void HCameraService::ReleasePreemptSessions(const std::string& cameraId, const std::vector<pid_t>& preemptPids)
+{
+    // 释放cameraId一致且pid不在preemptPids中的session会话，会话释放内部会停流
+    std::lock_guard<std::mutex> lock(sessionsMutex_);
+    auto sessionIt = sessions_.begin();
+    while (sessionIt != sessions_.end()) {
+        sptr<HCaptureSessionWrapper> sessionWrapper = sessionIt->promote();
+        if (sessionWrapper == nullptr) {
+            sessionIt = sessions_.erase(sessionIt);
+            continue;
+        }
+        if (sessionWrapper->GetCameraId() != cameraId) {
+            ++sessionIt; // cameraId不一致的保留
+            continue;
+        }
+        if (std::find(preemptPids.begin(), preemptPids.end(), sessionWrapper->GetOwnerPid())
+            != preemptPids.end()) {
+            ++sessionIt; // preemptPids中的数据保留
+            continue;
+        }
+        int32_t rc = sessionWrapper->Release();
+        CHECK_PRINT_ELOG(rc != CAMERA_OK,
+            "HCameraService::ReleasePreemptSessions release session failed, pid:%{public}d, "
+            "rc:%{public}d", sessionWrapper->GetOwnerPid(), rc);
+        sessionIt = sessions_.erase(sessionIt);
+    }
+}
+
+void HCameraService::ReleasePreemptDevices(const std::string& cameraId, const std::vector<pid_t>& preemptPids)
+{
+    // 处理cameras_: cameraId一致且pid不在preemptPids中的关闭镜头并从列表移除，
+    // cameraId不一致的与preemptPids中的数据保留
     std::lock_guard<std::mutex> lock(camerasMutex_);
-    MEDIA_INFO_LOG("HCameraService::HandleCameraPriorityPreempt before cameras_ size:%{public}zu", cameras_.size());
+    MEDIA_INFO_LOG("HCameraService::ReleasePreemptDevices before cameras_ size:%{public}zu", cameras_.size());
     auto it = cameras_.begin();
     while (it != cameras_.end()) {
         sptr<HCameraDeviceWrapper> wrapper = it->promote();
@@ -1185,15 +1260,78 @@ void HCameraService::HandleCameraPriorityPreempt(const std::string& cameraId, pi
             it = cameras_.erase(it);
             continue;
         }
-        auto pidIt = std::find(preemptPids.begin(), preemptPids.end(), wrapper->GetOwnerPid());
-        if (pidIt == preemptPids.end()) {
-            wrapper->Close();
-            it = cameras_.erase(it);
+        if (wrapper->GetCameraId() != cameraId) {
+            ++it; // cameraId不一致的保留
+            continue;
+        }
+        if (std::find(preemptPids.begin(), preemptPids.end(), wrapper->GetOwnerPid())
+            != preemptPids.end()) {
+            ++it; // preemptPids中的数据保留
+            continue;
+        }
+        ClosePreemptCameraDevice(wrapper);
+        it = cameras_.erase(it);
+    }
+    MEDIA_INFO_LOG("HCameraService::ReleasePreemptDevices after cameras_ size:%{public}zu", cameras_.size());
+}
+
+void HCameraService::ClosePreemptCameraDevice(const sptr<HCameraDeviceWrapper>& wrapper)
+{
+    if (wrapper->IsSharedMode()) {
+        // 共享模式: Close会被HSharedCameraDevice的refCount_拦截，需先释放该用户的
+        // 逻辑引用(注销回调+ReleaseRef)，refCount_归零时ReleaseRef内部会真正关闭
+        // realDevice并从sharedDeviceMap_注销；仍有其他共享用户时镜头不关闭
+        HSharedCameraDevice* sharedDevice =
+            static_cast<HSharedCameraDevice*>(wrapper->GetRealDevice().GetRefPtr());
+        if (sharedDevice != nullptr) {
+            pid_t ownerPid = wrapper->GetOwnerPid();
+            sharedDevice->UnregisterAppCallback(ownerPid);
+            sharedDevice->ReleaseRef(ownerPid);
+        }
+        // refCount_已空时真正关闭镜头，非空时内部skip，兜底调用
+        int32_t rc = wrapper->Close();
+        CHECK_PRINT_ELOG(rc != CAMERA_OK,
+            "HCameraService::ClosePreemptCameraDevice close failed, pid:%{public}d, rc:%{public}d",
+            wrapper->GetOwnerPid(), rc);
+        return;
+    }
+    // 独立模式: 无refCount_拦截，直接关闭镜头
+    int32_t rc = wrapper->Close();
+    CHECK_PRINT_ELOG(rc != CAMERA_OK,
+        "HCameraService::ClosePreemptCameraDevice close failed, pid:%{public}d, rc:%{public}d",
+        wrapper->GetOwnerPid(), rc);
+}
+ 
+void HCameraService::FilterHoldersByActiveCameras(std::vector<sptr<HCameraDeviceHolder>>& holders)
+{
+    // 收集cameras_中现存的(pid, cameraId)，作为holder有效性的校验基准
+    std::set<std::pair<pid_t, std::string>> activeKeys;
+    {
+        std::lock_guard<std::mutex> lock(camerasMutex_);
+        for (const auto& weakWrapper : cameras_) {
+            sptr<HCameraDeviceWrapper> wrapper = weakWrapper.promote();
+            if (wrapper == nullptr) {
+                continue;
+            }
+            activeKeys.emplace(wrapper->GetOwnerPid(), wrapper->GetCameraId());
+        }
+    }
+    // holder在cameras_中存在(pid+cameraId匹配)则保留，否则视为残留数据删除
+    auto it = holders.begin();
+    while (it != holders.end()) {
+        sptr<HCameraDeviceHolder> holder = *it;
+        if (holder == nullptr || holder->GetDevice() == nullptr ||
+            activeKeys.find({holder->GetPid(), holder->GetDevice()->GetCameraId()}) == activeKeys.end()) {
+            MEDIA_INFO_LOG("HCameraService::FilterHoldersByActiveCameras remove stale holder, "
+                "pid:%{public}d, cameraId:%{public}s",
+                holder != nullptr ? holder->GetPid() : -1,
+                (holder != nullptr && holder->GetDevice() != nullptr) ?
+                    holder->GetDevice()->GetCameraId().c_str() : "invalid");
+            it = holders.erase(it);
             continue;
         }
         ++it;
     }
-    MEDIA_INFO_LOG("HCameraService::HandleCameraPriorityPreempt after cameras_ size:%{public}zu", cameras_.size());
 }
  
 void HCameraService::SortActiveHoldersPrivilegeFirst(std::vector<sptr<HCameraDeviceHolder>>& holders)
@@ -1230,38 +1368,49 @@ std::vector<pid_t> HCameraService::GetPreemptPidFromPlugin(const std::string& ca
     return preemptPids;
 }
  
-void HCameraService::HandleSessionPriorityPreempt(pid_t callerPid, uint32_t callerToken)
+bool HCameraService::HandleSessionPriorityPreempt(pid_t callerPid, uint32_t callerToken)
 {
+    // sessions_为空时无会话可抢占，直接返回true
+    {
+        std::lock_guard<std::mutex> lock(sessionsMutex_);
+        if (sessions_.empty()) {
+            MEDIA_INFO_LOG("HCameraService::HandleSessionPriorityPreempt sessions_ empty, pid:%{public}d", callerPid);
+            return true;
+        }
+    }
+    // caller无在用镜头时无法确定cameraId，不做抢占
     std::vector<sptr<HCameraDevice>> callerCameras =
         HCameraDeviceManager::GetInstance()->GetCamerasByPid(callerPid);
-    CHECK_RETURN_ELOG(callerCameras.empty() || callerCameras.front() == nullptr,
+    CHECK_RETURN_RET_ELOG(callerCameras.empty() || callerCameras.front() == nullptr, true,
         "HCameraService::HandleSessionPriorityPreempt caller has no active camera");
     std::string cameraId = callerCameras.front()->GetCameraId();
- 
     auto activeHolders = HCameraDeviceManager::GetInstance()->GetActiveCameraHolders();
+    // 与cameras_做校验: holder在cameras_中存在(pid+cameraId匹配)则保留，否则视为残留数据删除
+    FilterHoldersByActiveCameras(activeHolders);
     SortActiveHoldersPrivilegeFirst(activeHolders);
     sptr<HCameraDeviceHolder> requestHolder =
         CreatePriorityRequestHolder(callerPid, callerToken, callerCameras.front());
-    CHECK_RETURN(requestHolder == nullptr);
+    CHECK_RETURN_RET_ELOG(requestHolder == nullptr, true,
+        "HCameraService::HandleSessionPriorityPreempt requestHolder is null, cameraId:%{public}s",
+        cameraId.c_str());
     std::vector<pid_t> preemptPids = GetPreemptPidFromPlugin(cameraId, activeHolders, requestHolder);
-    CHECK_RETURN(preemptPids.empty());
-    std::lock_guard<std::mutex> lock(sessionsMutex_);
-    auto it = sessions_.begin();
-    while (it != sessions_.end()) {
-        sptr<HCaptureSessionWrapper> wrapper = it->promote();
-        if (wrapper == nullptr) {
-            it = sessions_.erase(it);
-            continue;
-        }
-        auto pidIt = std::find(preemptPids.begin(), preemptPids.end(), wrapper->GetOwnerPid());
-        if (pidIt == preemptPids.end()) {
-            wrapper->Release();
-            it = sessions_.erase(it);
-            continue;
-        }
-        ++it;
+    // 情况1: preemptPids为空，不做任何处理
+    CHECK_RETURN_RET_ELOG(preemptPids.empty(), true,
+        "HCameraService::HandleSessionPriorityPreempt no preempt pid, cameraId:%{public}s", cameraId.c_str());
+    // 情况2: preemptPids仅有一个pid且不等于callerPid，CreateCaptureSession直接返回CAMERA_OK
+    if (preemptPids.size() == 1 && preemptPids.front() != callerPid) {
+        MEDIA_INFO_LOG("HCameraServ ice::HandleSessionPriorityPreempt single preempt pid:%{public}d "
+            "not caller pid:%{public}d, skip create, cameraId:%{public}s",
+            preemptPids.front(), callerPid, cameraId.c_str());
+        return false;
     }
-    MEDIA_INFO_LOG("HCameraService::HandleSessionPriorityPreempt after sessions_ size:%{public}zu", sessions_.size());
+    // 情况3: preemptPids非空，释放cameraId一致且pid不在preemptPids中的session会话
+    // (cameraId不一致与preemptPids中的会话保留)，会话释放内部会停流
+    MEDIA_INFO_LOG("HCameraService::HandleSessionPriorityPreempt preempt pids size:%{public}zu, "
+        "first pid:%{public}d, cameraId:%{public}s", preemptPids.size(), preemptPids.front(),
+        cameraId.c_str());
+    ReleasePreemptSessions(cameraId, preemptPids);
+    return true;
 }
 #endif
 
@@ -1463,7 +1612,12 @@ int32_t HCameraService::CreateCaptureSession(sptr<ICaptureSession>& session, int
     pid_t callerPid = IPCSkeleton::GetCallingPid();
     bool isPrivilegeApp = (CheckPermission(OHOS_PERMISSION_CAMERA_SHARED, callerToken) == CAMERA_OK);
 #ifdef CAMERA_PRIORITY_SCHED
-    HandleSessionPriorityPreempt(callerPid, callerToken);
+    if (!HandleSessionPriorityPreempt(callerPid, callerToken)) {
+        MEDIA_INFO_LOG("HCameraService::CreateCaptureSession preempted by single pid, return ok, "
+            "pid:%{public}d", callerPid);
+        CHECK_RETURN_RET_ELOG(true, CAMERA_ALLOC_ERROR, "HCameraService::CreateCaptureSession "
+            "Currently, there are exclusive applications");
+    }
 #endif
     sptr<HCaptureSession> sessionForWrapper = nullptr;
 
