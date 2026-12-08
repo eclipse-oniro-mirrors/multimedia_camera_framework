@@ -259,6 +259,9 @@
             {
               "name": "//foundation/multimedia/camera_framework/frameworks/taihe:copy_camera_taihe"
             }
+          ],
+          "test": [
+            "//foundation/multimedia/camera_framework/frameworks/native/camera/test/unittest/camera_ndk_unittest:camera_ndk_test"
           ]
         }
     }
