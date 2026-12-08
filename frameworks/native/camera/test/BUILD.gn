@@ -28,4 +28,4 @@ group("cameraframeworktest") {
     "unittest/framework_native:camera_framework_native_unittest",
     "unittest/movie_file:camera_movie_file_unittest",
   ]
-}
+}  
