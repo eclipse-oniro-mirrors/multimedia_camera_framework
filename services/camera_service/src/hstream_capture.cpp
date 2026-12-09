@@ -1245,7 +1245,7 @@ int32_t HStreamCapture::CreateMediaLibraryPhotoAssetProxy(int32_t captureId)
 std::shared_ptr<PhotoAssetIntf> HStreamCapture::GetPhotoAssetInstance(int32_t captureId)
 {
     CAMERA_SYNC_TRACE;
-    const int32_t getPhotoAssetStep = IsOriginalImageEnable() ? 1 : 2;
+    const int32_t getPhotoAssetStep = (IsOriginalImageEnable() || !thumbnailSwitch_) ? 1 : 2;
     CHECK_RETURN_RET_ELOG(!photoAssetProxy_.WaitForUnlock(
                               captureId, getPhotoAssetStep, GetMode(), std::chrono::seconds(PHOTO_ASSET_TIMEOUT)),
         nullptr, "GetPhotoAsset faild wait timeout, captureId:%{public}d", captureId);
