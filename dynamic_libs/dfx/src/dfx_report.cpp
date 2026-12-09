@@ -92,11 +92,7 @@ void CameraReportUtils::ReportAutoVideoFrameRateEnabled(bool enable, int32_t res
         << S_VALUE << (enable ? "1" : "0")
         << ",result:" << result
         << S_CBUNDLENAME << bundleName;
-    HiSysEventWrite(
-        HiviewDFX::HiSysEvent::Domain::CAMERA,
-        "USER_BEHAVIOR",
-        HiviewDFX::HiSysEvent::EventType::BEHAVIOR,
-        "MSG", oss.str());
+    CAMERA_SYSEVENT_STATISTIC(oss.str());
 }
 
 void CameraReportUtils::ReportSceneFeatureEnabled(int32_t feature, bool isEnable, int32_t result,
@@ -110,11 +106,7 @@ void CameraReportUtils::ReportSceneFeatureEnabled(int32_t feature, bool isEnable
         << ",feature:" << feature
         << ",result:" << result
         << S_CBUNDLENAME << bundleName;
-    HiSysEventWrite(
-        HiviewDFX::HiSysEvent::Domain::CAMERA,
-        "USER_BEHAVIOR",
-        HiviewDFX::HiSysEvent::EventType::BEHAVIOR,
-        "MSG", oss.str());
+    CAMERA_SYSEVENT_STATISTIC(oss.str());
 }
  
 }  // namespace CameraStandard
