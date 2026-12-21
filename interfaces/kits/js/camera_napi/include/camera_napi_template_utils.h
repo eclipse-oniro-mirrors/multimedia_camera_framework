@@ -114,6 +114,27 @@ public:
         return targetInstance->RegisterCallback(env, jsCallbackParamParser, false, false);
     }
 
+    static napi_value OnSyncNumErr(napi_env env, napi_callback_info info, const std::string& eventName)
+    {
+        MEDIA_DEBUG_LOG("OnSyncNumErr is called");
+        CAMERA_SYNC_TRACE;
+
+        T* targetInstance = nullptr;
+        CameraNapiCallbackParamParser jsCallbackParamParser(env, info, targetInstance, eventName);
+        if (!jsCallbackParamParser.AssertBusinessStatus(PARAMETER_ERROR, "invalid argument")) {
+            MEDIA_ERR_LOG("OnSyncNumErr get invalid argument");
+            return nullptr;
+        }
+        if (jsCallbackParamParser.GetCallbackFunction() == nullptr) {
+            MEDIA_ERR_LOG("OnSyncNumErr GetCallbackFunction failed");
+            napi_throw_business_error(env, PARAMETER_ERROR, "callback invalid argument");
+            return nullptr;
+        }
+        MEDIA_DEBUG_LOG("OnSyncNumErr eventType: %{public}s", jsCallbackParamParser.GetCallbackName().c_str());
+        CHECK_RETURN_RET_ELOG(targetInstance == nullptr, nullptr, "OnSyncNumErr: targetInstance is nullptr");
+        return targetInstance->RegisterCallback(env, jsCallbackParamParser, false, false);
+    }
+
     static napi_value On(napi_env env, napi_callback_info info, const std::string& eventName)
     {
         MEDIA_DEBUG_LOG("On is called");
@@ -178,6 +199,20 @@ public:
         }
         MEDIA_DEBUG_LOG("Off eventType: %{public}s", jsCallbackParamParser.GetCallbackName().c_str());
         CHECK_RETURN_RET_ELOG(targetInstance == nullptr, nullptr, "Off: targetInstance is nullptr");
+        return targetInstance->UnregisterCallback(env, jsCallbackParamParser);
+    }
+
+    static napi_value OffNumErr(napi_env env, napi_callback_info info, const std::string& eventName)
+    {
+        CAMERA_SYNC_TRACE;
+        T* targetInstance = nullptr;
+        CameraNapiCallbackParamParser jsCallbackParamParser(env, info, targetInstance, eventName);
+        if (!jsCallbackParamParser.AssertBusinessStatus(PARAMETER_ERROR, "invalid argument")) {
+            MEDIA_ERR_LOG("OffNumErr get invalid argument");
+            return nullptr;
+        }
+        MEDIA_DEBUG_LOG("OffNumErr eventType: %{public}s", jsCallbackParamParser.GetCallbackName().c_str());
+        CHECK_RETURN_RET_ELOG(targetInstance == nullptr, nullptr, "OffNumErr: targetInstance is nullptr");
         return targetInstance->UnregisterCallback(env, jsCallbackParamParser);
     }
 };

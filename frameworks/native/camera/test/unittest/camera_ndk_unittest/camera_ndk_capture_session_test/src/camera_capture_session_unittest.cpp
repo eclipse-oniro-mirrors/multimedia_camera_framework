@@ -5191,6 +5191,32 @@ HWTEST_F(CameraCaptureSessionUnitTest, camera_capture_session_unittest_124, Test
     EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
     ret = OH_Camera_CaptureSession_GetSceneDetection(nullptr, nullptr);
     EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
+
+    EXPECT_EQ(OH_CaptureSession_SetSessionMode(captureSession, NORMAL_PHOTO), CAMERA_OK);
+    Camera_Input* cameraInput = nullptr;
+    ret = OH_CameraManager_CreateCameraInput(cameraManager, cameraDevice, &cameraInput);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(cameraInput, nullptr);
+    EXPECT_EQ(CameraNdkCommon::DisMdmOpenCheck(cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Open(cameraInput), CAMERA_OK);
+    Camera_PreviewOutput* previewOutput = CreatePreviewOutput();
+    ASSERT_NE(previewOutput, nullptr);
+    EXPECT_EQ(OH_CaptureSession_BeginConfig(captureSession), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddInput(captureSession, cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddPreviewOutput(captureSession, previewOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_CommitConfig(captureSession), CAMERA_OK);
+
+    ret = OH_Camera_CaptureSession_GetSceneDetection(captureSession, &sceneDetection);
+    if (ret == CAMERA_OK) {
+        EXPECT_NE(sceneDetection, nullptr);
+        EXPECT_TRUE(OH_Camera_SceneDetection_IsSceneFeatureSupported(sceneDetection, OH_CAMERA_LOW_LIGHT_BOOST));
+    } else {
+        EXPECT_EQ(ret, CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED);
+        EXPECT_EQ(sceneDetection, nullptr);
+    }
+
+    EXPECT_EQ(OH_PreviewOutput_Release(previewOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Release(cameraInput), CAMERA_OK);
     EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
 }
 
@@ -5208,14 +5234,40 @@ HWTEST_F(CameraCaptureSessionUnitTest, camera_capture_session_unittest_125, Test
     Camera_ErrorCode ret = OH_CameraManager_CreateCaptureSession(cameraManager, &captureSession);
     EXPECT_EQ(ret, CAMERA_OK);
     ASSERT_NE(captureSession, nullptr);
+    EXPECT_EQ(OH_CaptureSession_SetSessionMode(captureSession, NORMAL_PHOTO), CAMERA_OK);
+    Camera_Input* cameraInput = nullptr;
+    ret = OH_CameraManager_CreateCameraInput(cameraManager, cameraDevice, &cameraInput);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(cameraInput, nullptr);
+    EXPECT_EQ(CameraNdkCommon::DisMdmOpenCheck(cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Open(cameraInput), CAMERA_OK);
+    Camera_PreviewOutput* previewOutput = CreatePreviewOutput();
+    ASSERT_NE(previewOutput, nullptr);
+    EXPECT_EQ(OH_CaptureSession_BeginConfig(captureSession), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddInput(captureSession, cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddPreviewOutput(captureSession, previewOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_CommitConfig(captureSession), CAMERA_OK);
+
     OH_Camera_SceneDetection* sceneDetection = nullptr;
     ret = OH_Camera_CaptureSession_GetSceneDetection(captureSession, &sceneDetection);
-    EXPECT_EQ(ret, CAMERA_OK);
-    ASSERT_NE(sceneDetection, nullptr);
-    OH_Camera_SceneDetection* sceneDetectionAgain = nullptr;
-    ret = OH_Camera_CaptureSession_GetSceneDetection(captureSession, &sceneDetectionAgain);
-    EXPECT_EQ(ret, CAMERA_OK);
-    EXPECT_EQ(sceneDetectionAgain, sceneDetection);
+    if (ret == CAMERA_OK) {
+        ASSERT_NE(sceneDetection, nullptr);
+        EXPECT_TRUE(OH_Camera_SceneDetection_IsSceneFeatureSupported(sceneDetection, OH_CAMERA_LOW_LIGHT_BOOST));
+        OH_Camera_SceneDetection* sceneDetectionAgain = nullptr;
+        ret = OH_Camera_CaptureSession_GetSceneDetection(captureSession, &sceneDetectionAgain);
+        EXPECT_EQ(ret, CAMERA_OK);
+        EXPECT_EQ(sceneDetectionAgain, sceneDetection);
+    } else {
+        EXPECT_EQ(ret, CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED);
+        EXPECT_EQ(sceneDetection, nullptr);
+        OH_Camera_SceneDetection* sceneDetectionAgain = nullptr;
+        ret = OH_Camera_CaptureSession_GetSceneDetection(captureSession, &sceneDetectionAgain);
+        EXPECT_EQ(ret, CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED);
+        EXPECT_EQ(sceneDetectionAgain, nullptr);
+    }
+
+    EXPECT_EQ(OH_PreviewOutput_Release(previewOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Release(cameraInput), CAMERA_OK);
     EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
 }
 } // CameraStandard

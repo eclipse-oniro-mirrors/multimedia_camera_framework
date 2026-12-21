@@ -758,10 +758,43 @@ HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_017, TestSize.L
 HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_018, TestSize.Level0)
 {
     EXPECT_FALSE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(nullptr));
+
+    Camera_VideoOutput* unattachedOutput = CreateVideoOutput();
+    ASSERT_NE(unattachedOutput, nullptr);
+    EXPECT_FALSE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(unattachedOutput));
+    EXPECT_EQ(OH_VideoOutput_Release(unattachedOutput), CAMERA_OK);
+
+    Camera_CaptureSession* captureSession = nullptr;
+    Camera_ErrorCode ret = OH_CameraManager_CreateCaptureSession(cameraManager, &captureSession);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(captureSession, nullptr);
+    ret = OH_CaptureSession_SetSessionMode(captureSession, NORMAL_VIDEO);
+    EXPECT_EQ(ret, CAMERA_OK);
+    Camera_Input* cameraInput = nullptr;
+    ret = OH_CameraManager_CreateCameraInput(cameraManager, cameraDevice, &cameraInput);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(cameraInput, nullptr);
+    EXPECT_EQ(CameraNdkCommon::DisMdmOpenCheck(cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Open(cameraInput), CAMERA_OK);
     Camera_VideoOutput* videoOutput = CreateVideoOutput();
     ASSERT_NE(videoOutput, nullptr);
-    EXPECT_FALSE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+    EXPECT_EQ(OH_CaptureSession_BeginConfig(captureSession), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddInput(captureSession, cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddVideoOutput(captureSession, videoOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_CommitConfig(captureSession), CAMERA_OK);
+
+    bool isSupported = OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput);
+    if (isSupported) {
+        EXPECT_TRUE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+        EXPECT_TRUE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+    } else {
+        EXPECT_FALSE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+        EXPECT_FALSE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+    }
+
     EXPECT_EQ(OH_VideoOutput_Release(videoOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Release(cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
 }
 
 /*
@@ -776,11 +809,46 @@ HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_019, TestSize.L
 {
     Camera_ErrorCode ret = OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(nullptr, true);
     EXPECT_EQ(ret, CAMERA_INVALID_ARGUMENT);
+
+    Camera_VideoOutput* unattachedOutput = CreateVideoOutput();
+    ASSERT_NE(unattachedOutput, nullptr);
+    ret = OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(unattachedOutput, true);
+    EXPECT_EQ(ret, CAMERA_SESSION_NOT_CONFIG);
+    EXPECT_EQ(OH_VideoOutput_Release(unattachedOutput), CAMERA_OK);
+
+    Camera_CaptureSession* captureSession = nullptr;
+    ret = OH_CameraManager_CreateCaptureSession(cameraManager, &captureSession);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(captureSession, nullptr);
+    ret = OH_CaptureSession_SetSessionMode(captureSession, NORMAL_VIDEO);
+    EXPECT_EQ(ret, CAMERA_OK);
+    Camera_Input* cameraInput = nullptr;
+    ret = OH_CameraManager_CreateCameraInput(cameraManager, cameraDevice, &cameraInput);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(cameraInput, nullptr);
+    EXPECT_EQ(CameraNdkCommon::DisMdmOpenCheck(cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Open(cameraInput), CAMERA_OK);
     Camera_VideoOutput* videoOutput = CreateVideoOutput();
     ASSERT_NE(videoOutput, nullptr);
-    ret = OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true);
-    EXPECT_NE(ret, CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_BeginConfig(captureSession), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddInput(captureSession, cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddVideoOutput(captureSession, videoOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_CommitConfig(captureSession), CAMERA_OK);
+
+    bool isSupported = OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput);
+    if (isSupported) {
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true), CAMERA_OK);
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, false), CAMERA_OK);
+    } else {
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true),
+            CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED);
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, false),
+            CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED);
+    }
+
     EXPECT_EQ(OH_VideoOutput_Release(videoOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Release(cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
 }
 
 /*
@@ -813,11 +881,17 @@ HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_020, TestSize.L
     EXPECT_EQ(OH_CaptureSession_CommitConfig(captureSession), CAMERA_OK);
 
     bool isSupported = OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput);
-    Camera_ErrorCode expectedRet = isSupported ? CAMERA_OK : CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED;
-    ret = OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true);
-    EXPECT_EQ(ret, expectedRet);
-    ret = OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, false);
-    EXPECT_EQ(ret, expectedRet);
+    if (isSupported) {
+        EXPECT_TRUE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true), CAMERA_OK);
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, false), CAMERA_OK);
+    } else {
+        EXPECT_FALSE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true),
+            CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED);
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, false),
+            CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED);
+    }
 
     EXPECT_EQ(OH_VideoOutput_Release(videoOutput), CAMERA_OK);
     EXPECT_EQ(OH_CameraInput_Release(cameraInput), CAMERA_OK);
@@ -834,14 +908,48 @@ HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_020, TestSize.L
  */
 HWTEST_F(CameraVideoOutputUnitTest, camera_video_output_unittest_021, TestSize.Level0)
 {
+    Camera_CaptureSession* captureSession = nullptr;
+    Camera_ErrorCode ret = OH_CameraManager_CreateCaptureSession(cameraManager, &captureSession);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(captureSession, nullptr);
+    ret = OH_CaptureSession_SetSessionMode(captureSession, NORMAL_VIDEO);
+    EXPECT_EQ(ret, CAMERA_OK);
+    Camera_Input* cameraInput = nullptr;
+    ret = OH_CameraManager_CreateCameraInput(cameraManager, cameraDevice, &cameraInput);
+    EXPECT_EQ(ret, CAMERA_OK);
+    ASSERT_NE(cameraInput, nullptr);
+    EXPECT_EQ(CameraNdkCommon::DisMdmOpenCheck(cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Open(cameraInput), CAMERA_OK);
     Camera_VideoOutput* videoOutput = CreateVideoOutput();
     ASSERT_NE(videoOutput, nullptr);
-    auto innerVideoOutput = videoOutput->innerVideoOutput_;
-    videoOutput->innerVideoOutput_ = nullptr;
-    EXPECT_FALSE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
-    EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true), CAMERA_SERVICE_FATAL_ERROR);
-    videoOutput->innerVideoOutput_ = innerVideoOutput;
+    EXPECT_EQ(OH_CaptureSession_BeginConfig(captureSession), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddInput(captureSession, cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_AddVideoOutput(captureSession, videoOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_CommitConfig(captureSession), CAMERA_OK);
+
+    bool isSupported = OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput);
+    if (isSupported) {
+        auto innerVideoOutput = videoOutput->innerVideoOutput_;
+        videoOutput->innerVideoOutput_ = nullptr;
+        EXPECT_FALSE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true), CAMERA_SERVICE_FATAL_ERROR);
+        videoOutput->innerVideoOutput_ = innerVideoOutput;
+        EXPECT_TRUE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true), CAMERA_OK);
+    } else {
+        auto innerVideoOutput = videoOutput->innerVideoOutput_;
+        videoOutput->innerVideoOutput_ = nullptr;
+        EXPECT_FALSE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true), CAMERA_SERVICE_FATAL_ERROR);
+        videoOutput->innerVideoOutput_ = innerVideoOutput;
+        EXPECT_FALSE(OH_Camera_VideoOutput_IsAutoVideoFrameRateSupported(videoOutput));
+        EXPECT_EQ(OH_Camera_VideoOutput_SetAutoVideoFrameRateEnabled(videoOutput, true),
+            CAMERA_ERROR_CAPABILITY_NOT_SUPPORTED);
+    }
+
     EXPECT_EQ(OH_VideoOutput_Release(videoOutput), CAMERA_OK);
+    EXPECT_EQ(OH_CameraInput_Release(cameraInput), CAMERA_OK);
+    EXPECT_EQ(OH_CaptureSession_Release(captureSession), CAMERA_OK);
 }
 } // CameraStandard
 } // OHOS
