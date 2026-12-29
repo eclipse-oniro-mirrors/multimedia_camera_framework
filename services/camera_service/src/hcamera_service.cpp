@@ -1987,9 +1987,18 @@ int32_t HCameraService::CreateMetadataOutput(const sptr<OHOS::IBufferProducer>& 
     sptr<HStreamMetadata> streamMetadata;
     MEDIA_INFO_LOG("HCameraService::CreateMetadataOutput prepare execute");
 
+    int32_t retCode = CheckPermission(OHOS_PERMISSION_CAMERA, IPCSkeleton::GetCallingTokenID());
+    CHECK_RETURN_RET_ELOG(retCode != CAMERA_OK, retCode,
+        "HCameraService::CreateMetadataOutput Check OHOS_PERMISSION_CAMERA fail");
     CHECK_RETURN_RET_ELOG(
         producer == nullptr, CAMERA_INVALID_ARG, "HCameraService::CreateMetadataOutput producer is null");
-    streamMetadata = new (nothrow) HStreamMetadata(producer, format, metadataTypes);
+    CHECK_RETURN_RET_ELOG(!IsValidMetadataTypes(metadataTypes), CAMERA_INVALID_ARG,
+        "HCameraService::CreateMetadataOutput metadataTypes contains invalid type");
+    const std::set<int32_t> distinctTypes(metadataTypes.begin(), metadataTypes.end());
+    CHECK_RETURN_RET_ELOG(distinctTypes.size() > METADATA_TYPES_MAX_COUNT, CAMERA_INVALID_ARG,
+        "HCameraService::CreateMetadataOutput distinct metadataTypes exceed limit");
+    streamMetadata = new (nothrow) HStreamMetadata(producer, format,
+        std::vector<int32_t>(distinctTypes.begin(), distinctTypes.end()));
     CHECK_RETURN_RET_ELOG(streamMetadata == nullptr, CAMERA_ALLOC_ERROR,
         "HCameraService::CreateMetadataOutput HStreamMetadata allocation failed");
 

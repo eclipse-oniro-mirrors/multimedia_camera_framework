@@ -24,7 +24,6 @@
 #include "camera_report_uitls.h"
 #include <cstdint>
 #include <iomanip>
-#include <unordered_set>
 #include "dp_utils.h"
 #include "securec.h"
 
@@ -54,7 +53,7 @@ using namespace OHOS::HDI::Camera::V1_0;
 HStreamMetadata::HStreamMetadata(sptr<OHOS::IBufferProducer> producer,
     int32_t format, std::vector<int32_t> metadataTypes)
     : HStreamCommon(StreamType::METADATA, producer, format, producer->GetDefaultWidth(), producer->GetDefaultHeight()),
-    metadataObjectTypes_(metadataTypes), majorVer_(0)
+    metadataObjectTypes_(metadataTypes.begin(), metadataTypes.end()), majorVer_(0)
 {}
 
 HStreamMetadata::~HStreamMetadata()
@@ -82,14 +81,16 @@ int32_t HStreamMetadata::Start()
     CAMERA_SYNC_TRACE;
     std::lock_guard<std::mutex> lock(metadataTypeMutex_);
     isStarted_ = true;
-    return EnableOrDisableMetadataType(metadataObjectTypes_, true);
+    std::vector<int32_t> metadataTypes(metadataObjectTypes_.begin(), metadataObjectTypes_.end());
+    return EnableOrDisableMetadataType(metadataTypes, true);
 }
 
 int32_t HStreamMetadata::Stop()
 {
     std::lock_guard<std::mutex> lock(metadataTypeMutex_);
     isStarted_ = false;
-    return EnableOrDisableMetadataType(metadataObjectTypes_, false);
+    std::vector<int32_t> metadataTypes(metadataObjectTypes_.begin(), metadataObjectTypes_.end());
+    return EnableOrDisableMetadataType(metadataTypes, false);
 }
 
 int32_t HStreamMetadata::Release()
@@ -113,14 +114,16 @@ void HStreamMetadata::DumpStreamInfo(CameraInfoDumper& infoDumper)
 int32_t HStreamMetadata::OperatePermissionCheck(uint32_t interfaceCode)
 {
     switch (static_cast<IStreamMetadataIpcCode>(interfaceCode)) {
-        case IStreamMetadataIpcCode::COMMAND_START: {
+        case IStreamMetadataIpcCode::COMMAND_START:
+        case IStreamMetadataIpcCode::COMMAND_ENABLE_METADATA_TYPE:
+        case IStreamMetadataIpcCode::COMMAND_DISABLE_METADATA_TYPE:
+        case IStreamMetadataIpcCode::COMMAND_ADD_METADATA_TYPE:
+        case IStreamMetadataIpcCode::COMMAND_REMOVE_METADATA_TYPE: {
             auto callerToken = IPCSkeleton::GetCallingTokenID();
             CHECK_RETURN_RET_ELOG(callerToken_ != callerToken, CAMERA_OPERATION_NOT_ALLOWED,
                 "HStreamMetadata::OperatePermissionCheck fail, callerToken not legal");
             break;
         }
-        case IStreamMetadataIpcCode::COMMAND_ENABLE_METADATA_TYPE:
-        case IStreamMetadataIpcCode::COMMAND_DISABLE_METADATA_TYPE:
         default:
             break;
     }
@@ -141,12 +144,19 @@ int32_t HStreamMetadata::CallbackExit([[maybe_unused]] uint32_t code, [[maybe_un
 
 int32_t HStreamMetadata::EnableMetadataType(const std::vector<int32_t>& metadataTypes)
 {
-    int32_t rc = EnableOrDisableMetadataType(metadataTypes, true);
+    CHECK_RETURN_RET_ELOG(!IsValidMetadataTypes(metadataTypes), CAMERA_INVALID_ARG,
+        "HStreamMetadata::EnableMetadataType metadataTypes contains invalid type");
+    // Duplicates carry no extra semantics; send each distinct type to HAL exactly once.
+    const std::set<int32_t> distinctTypes(metadataTypes.begin(), metadataTypes.end());
+    const std::vector<int32_t> deduplicatedTypes(distinctTypes.begin(), distinctTypes.end());
+    int32_t rc = EnableOrDisableMetadataType(deduplicatedTypes, true);
     CHECK_RETURN_RET_ELOG(rc != CAMERA_OK, rc, "HStreamMetadata::EnableMetadataType failed!");
     std::lock_guard<std::mutex> lock(metadataTypeMutex_);
-    for (auto& element : metadataTypes) {
-        metadataObjectTypes_.emplace_back(element);
-    }
+    std::set<int32_t> merged = metadataObjectTypes_;
+    merged.insert(deduplicatedTypes.begin(), deduplicatedTypes.end());
+    CHECK_RETURN_RET_ELOG(merged.size() > METADATA_TYPES_MAX_COUNT, CAMERA_INVALID_ARG,
+        "HStreamMetadata::EnableMetadataType distinct metadataTypes exceed limit");
+    metadataObjectTypes_ = std::move(merged);
     return rc;
 }
 int32_t HStreamMetadata::DisableMetadataType(const std::vector<int32_t>& metadataTypes)
@@ -154,17 +164,23 @@ int32_t HStreamMetadata::DisableMetadataType(const std::vector<int32_t>& metadat
     int32_t rc = EnableOrDisableMetadataType(metadataTypes, false);
     CHECK_RETURN_RET_ELOG(rc != CAMERA_OK, rc, "HStreamMetadata::DisableMetadataType failed!");
     std::lock_guard<std::mutex> lock(metadataTypeMutex_);
-    removeMetadataType(metadataTypes, metadataObjectTypes_);
+    for (auto type : metadataTypes) {
+        metadataObjectTypes_.erase(type);
+    }
     return rc;
 }
 
 int32_t HStreamMetadata::AddMetadataType(const std::vector<int32_t>& metadataTypes)
 {
     MEDIA_DEBUG_LOG("HStreamMetadata::AddMetadataType is called");
+    CHECK_RETURN_RET_ELOG(!IsValidMetadataTypes(metadataTypes), CAMERA_INVALID_ARG,
+        "HStreamMetadata::AddMetadataType metadataTypes contains invalid type");
     std::lock_guard<std::mutex> lock(metadataTypeMutex_);
-    for (auto& element : metadataTypes) {
-        metadataObjectTypes_.emplace_back(element);
-    }
+    std::set<int32_t> merged = metadataObjectTypes_;
+    merged.insert(metadataTypes.begin(), metadataTypes.end());
+    CHECK_RETURN_RET_ELOG(merged.size() > METADATA_TYPES_MAX_COUNT, CAMERA_INVALID_ARG,
+        "HStreamMetadata::AddMetadataType distinct metadataTypes exceed limit");
+    metadataObjectTypes_ = std::move(merged);
     return CAMERA_OK;
 }
 
@@ -172,7 +188,9 @@ int32_t HStreamMetadata::RemoveMetadataType(const std::vector<int32_t>& metadata
 {
     MEDIA_DEBUG_LOG("HStreamMetadata::RemoveMetadataType is called");
     std::lock_guard<std::mutex> lock(metadataTypeMutex_);
-    removeMetadataType(metadataTypes, metadataObjectTypes_);
+    for (auto type : metadataTypes) {
+        metadataObjectTypes_.erase(type);
+    }
     return CAMERA_OK;
 }
 
@@ -250,17 +268,10 @@ int32_t HStreamMetadata::EnableOrDisableMetadataType(const std::vector<int32_t>&
     return ret;
 }
 
-void HStreamMetadata::removeMetadataType(const std::vector<int32_t>& metaRes, std::vector<int32_t>& metaTarget)
-{
-    std::unordered_set<int32_t> set(metaRes.begin(), metaRes.end());
-    metaTarget.erase(std::remove_if(metaTarget.begin(), metaTarget.end(),
-                                    [&set](const int32_t &element) { return set.find(element) != set.end(); }),
-                     metaTarget.end());
-}
-
 std::vector<int32_t> HStreamMetadata::GetMetadataObjectTypes()
 {
-    return metadataObjectTypes_;
+    std::lock_guard<std::mutex> lock(metadataTypeMutex_);
+    return std::vector<int32_t>(metadataObjectTypes_.begin(), metadataObjectTypes_.end());
 }
 
 int32_t HStreamMetadata::EnableDetectedObjectLifecycleReport(bool isEnabled, int64_t timestamp)

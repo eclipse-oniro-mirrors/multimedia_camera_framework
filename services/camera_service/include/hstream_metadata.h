@@ -46,6 +46,27 @@ static const std::unordered_map<MetadataObjectType, uint8_t> g_FwkToHALResultCam
     {MetadataObjectType::TIMESTAMP, 13},
 };
 
+// Max number of distinct metadata object types accepted by camera service.
+// Only 14 distinct types exist in g_FwkToHALResultCameraMetaDetect_ today;
+// extra margin leaves room for future type extension.
+constexpr uint32_t METADATA_TYPES_MAX_COUNT = 64;
+
+static inline bool IsValidMetadataType(int32_t type)
+{
+    return g_FwkToHALResultCameraMetaDetect_.find(static_cast<MetadataObjectType>(type)) !=
+        g_FwkToHALResultCameraMetaDetect_.end();
+}
+
+static inline bool IsValidMetadataTypes(const std::vector<int32_t>& metadataTypes)
+{
+    for (auto type : metadataTypes) {
+        if (!IsValidMetadataType(type)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 struct DetectedObject {
     int32_t type;
     int32_t objectId;
@@ -83,7 +104,6 @@ public:
 
 private:
     int32_t EnableOrDisableMetadataType(const std::vector<int32_t>& metadataTypes, const bool enable);
-    void removeMetadataType(const std::vector<int32_t>& vec1, std::vector<int32_t>& vec2);
     void GetFrameTimestamp(common_metadata_header_t *metadata, int64_t &timestamp);
     void GetDetectedObject(common_metadata_header_t *metadata, std::set<int32_t> &detectedObjects,
                            int32_t &trackingObjectId);
@@ -91,7 +111,7 @@ private:
                              int32_t nextTrackingObjectId);
     void UpdateDetectedObjectLifecycle(int64_t &timestamp, std::set<int32_t> &detectedObjects,
                                        int32_t trackingObjectId);
-    std::vector<int32_t> metadataObjectTypes_;
+    std::set<int32_t> metadataObjectTypes_;
     std::mutex metadataTypeMutex_;
     std::atomic<bool> isStarted_ { false };
     sptr<IStreamMetadataCallback> streamMetadataCallback_;
