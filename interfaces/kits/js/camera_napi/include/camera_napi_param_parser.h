@@ -191,6 +191,14 @@ public:
         return napiError == napi_ok;
     }
 
+    inline bool AssertBusinessStatus(CameraErrorCode errorCode, const char* message)
+    {
+        if (napiError != napi_ok) {
+            napi_throw_business_error(env_, errorCode, message);
+        }
+        return napiError == napi_ok;
+    }
+
     inline bool IsStatusOk()
     {
         return napiError == napi_ok;

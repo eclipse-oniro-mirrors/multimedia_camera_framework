@@ -1014,7 +1014,7 @@ void SceneDetectionImpl::SetSceneFeatureEnabled(SceneFeatureType type, bool enab
 {
     int32_t typeValue = type.get_value();
     if (typeValue < OHOS::CameraStandard::SceneFeature::FEATURE_ENUM_MIN ||
-        typeValue > OHOS::CameraStandard::SceneFeature::FEATURE_ENUM_MAX) {
+        typeValue >= OHOS::CameraStandard::SceneFeature::FEATURE_ENUM_MAX) {
         MEDIA_ERR_LOG("SetSceneFeatureEnabled type value is invalid");
         CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::PARAM_OUT_OF_RANGE,
             "Parameter out of the range. The type value is invalid. "
@@ -1024,9 +1024,12 @@ void SceneDetectionImpl::SetSceneFeatureEnabled(SceneFeatureType type, bool enab
     OHOS::CameraStandard::SceneFeature feature =
         static_cast<OHOS::CameraStandard::SceneFeature>(typeValue);
     bool isPublicFeature = feature == OHOS::CameraStandard::SceneFeature::FEATURE_LOW_LIGHT_BOOST;
-    CHECK_RETURN_ELOG(!isPublicFeature &&
-        !OHOS::CameraStandard::CameraAniSecurity::CheckSystemApp(false),
-        "SetSceneFeatureEnabled feature is not public");
+    if (!isPublicFeature && !OHOS::CameraStandard::CameraAniSecurity::CheckSystemApp(false)) {
+        MEDIA_ERR_LOG("SetSceneFeatureEnabled feature is not public");
+        CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::InnerErrorCode::CAPABILITY_NOT_SUPPORTED,
+            "Capability not supported. A dependent service feature is not supported.");
+        return;
+    }
     if (captureSession_ == nullptr) {
         MEDIA_ERR_LOG("SetSceneFeatureEnabled captureSession_ is null");
         CameraUtilsTaihe::ThrowError(OHOS::CameraStandard::SESSION_NOT_CONFIG, "Session not config");

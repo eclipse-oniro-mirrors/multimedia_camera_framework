@@ -3736,24 +3736,26 @@ napi_value CameraSessionNapi::IsFeatureSupported(napi_env env, napi_callback_inf
     int32_t sceneFeature;
     CameraSessionNapi* cameraSessionNapi = nullptr;
     CameraNapiParamParser jsParamParser(env, info, cameraSessionNapi, sceneFeature);
-    CHECK_RETURN_RET_ELOG(!jsParamParser.AssertStatus(INVALID_ARGUMENT, "parse parameter occur error"), nullptr,
+    CHECK_RETURN_RET_ELOG(!jsParamParser.AssertBusinessStatus(INVALID_ARGUMENT, "parse parameter occur error"), nullptr,
         "CameraSessionNapi::IsFeatureSupported parse parameter occur error");
     CHECK_RETURN_RET_ELOG(cameraSessionNapi->cameraSession_ == nullptr, nullptr,
         "CameraSessionNapi::IsFeatureSupported cameraSession is null");
 
     SceneFeature featureType = static_cast<SceneFeature>(sceneFeature);
     if (featureType < SceneFeature::FEATURE_ENUM_MIN || featureType >= SceneFeature::FEATURE_ENUM_MAX) {
-        CameraNapiUtils::ThrowError(env, INVALID_ARGUMENT, "scene feature invalid");
+        CameraNapiUtils::ThrowBusinessError(env, INVALID_ARGUMENT, "scene feature invalid");
         MEDIA_ERR_LOG("CameraSessionNapi::IsFeatureSupported scene feature invalid");
-        return nullptr;
-    }
-    bool isPublicFeature = static_cast<SceneFeature>(sceneFeature) == SceneFeature::FEATURE_LOW_LIGHT_BOOST;
-    if (!isPublicFeature && !CameraNapiSecurity::CheckSystemApp(env, false)) {
-        MEDIA_ERR_LOG("System api can be invoked only by system applications");
         return nullptr;
     }
 
     napi_value result = nullptr;
+    bool isPublicFeature = static_cast<SceneFeature>(sceneFeature) == SceneFeature::FEATURE_LOW_LIGHT_BOOST;
+    if (!isPublicFeature && !CameraNapiSecurity::CheckSystemApp(env, false)) {
+        MEDIA_ERR_LOG("System api can be invoked only by system applications");
+        napi_get_boolean(env, false, &result);
+        return result;
+    }
+
     napi_get_boolean(env,
         cameraSessionNapi->cameraSession_->IsFeatureSupported(static_cast<SceneFeature>(sceneFeature)), &result);
     return result;
@@ -3766,19 +3768,21 @@ napi_value CameraSessionNapi::SetSceneFeatureEnabled(napi_env env, napi_callback
     bool isEnable = false;
     CameraSessionNapi* cameraSessionNapi = nullptr;
     CameraNapiParamParser jsParamParser(env, info, cameraSessionNapi, sceneFeature, isEnable);
-    CHECK_RETURN_RET_ELOG(!jsParamParser.AssertStatus(INVALID_ARGUMENT, "parse parameter occur error"), nullptr,
-        "CameraSessionNapi::SetSceneFeatureEnabled parse parameter occur error");
+    CHECK_RETURN_RET_ELOG(!jsParamParser.AssertBusinessStatus(PARAM_OUT_OF_RANGE, "parse parameter occur error"),
+        nullptr, "CameraSessionNapi::SetSceneFeatureEnabled parse parameter occur error");
     CHECK_RETURN_RET_ELOG(cameraSessionNapi->cameraSession_ == nullptr, nullptr,
         "CameraSessionNapi::SetSceneFeatureEnabled cameraSession is null");
 
     SceneFeature featureType = static_cast<SceneFeature>(sceneFeature);
     if (featureType < SceneFeature::FEATURE_ENUM_MIN || featureType >= SceneFeature::FEATURE_ENUM_MAX) {
-        CameraNapiUtils::ThrowError(env, PARAM_OUT_OF_RANGE, "scene feature invalid");
+        CameraNapiUtils::ThrowBusinessError(env, PARAM_OUT_OF_RANGE, "scene feature invalid");
         MEDIA_ERR_LOG("CameraSessionNapi::SetSceneFeatureEnabled scene feature invalid");
         return nullptr;
     }
     bool isPublicFeature = static_cast<SceneFeature>(sceneFeature) == SceneFeature::FEATURE_LOW_LIGHT_BOOST;
     if (!isPublicFeature && !CameraNapiSecurity::CheckSystemApp(env, false)) {
+        CameraNapiUtils::ThrowBusinessError(env, CAPABILITY_NOT_SUPPORTED,
+            "Operation not allowed, The hardware does not support the capability.");
         MEDIA_ERR_LOG("System api can be invoked only by system applications");
         return nullptr;
     }
@@ -3787,17 +3791,17 @@ napi_value CameraSessionNapi::SetSceneFeatureEnabled(napi_env env, napi_callback
     int32_t retCode = cameraSessionNapi->cameraSession_->EnableFeature(
         static_cast<SceneFeature>(sceneFeature), isEnable);
     if (retCode == CameraErrorCode::OPERATION_NOT_ALLOWED) {
-        CameraNapiUtils::ThrowError(env, CAPABILITY_NOT_SUPPORTED,
+        CameraNapiUtils::ThrowBusinessError(env, CAPABILITY_NOT_SUPPORTED,
             "Operation not allowed, The hardware does not support the capability.");
         MEDIA_ERR_LOG("CameraSessionNapi::SetSceneFeatureEnabled Operation not allowed");
         return nullptr;
     } else if (retCode == OHOS::CameraStandard::InnerErrorCode::OPERATION_NOT_ALLOWED_OF_UNSUPPORTED_FEATURE) {
-        CameraNapiUtils::ThrowError(env, CAPABILITY_NOT_SUPPORTED,
+        CameraNapiUtils::ThrowBusinessError(env, CAPABILITY_NOT_SUPPORTED,
             "Operation not allowed, A dependent service feature is not supported.");
         MEDIA_ERR_LOG("CameraSessionNapi::SetSceneFeatureEnabled Operation not allowed");
         return nullptr;
     }
-    CHECK_RETURN_RET(!CameraNapiUtils::CheckError(env, retCode), nullptr);
+    CHECK_RETURN_RET(!CameraNapiUtils::CheckBusinessError(env, retCode), nullptr);
 
     return CameraNapiUtils::GetUndefinedValue(env);
 }
@@ -4647,7 +4651,7 @@ void CameraSessionNapi::RegisterFeatureDetectionStatusListener(const std::string
     MEDIA_DEBUG_LOG("CameraSessionNapi::RegisterFeatureDetectionStatusListener is called");
     int32_t featureType = SceneFeature::FEATURE_ENUM_MAX;
     CameraNapiParamParser jsParamParser(env, args, featureType);
-    CHECK_RETURN_ELOG(!jsParamParser.IsStatusOk(),
+    CHECK_RETURN_ELOG(!jsParamParser.AssertBusinessStatus(PARAMETER_ERROR, "invalid argument"),
         "CameraSessionNapi::RegisterFeatureDetectionStatusListener Invalid feature type");
     if (featureType < SceneFeature::FEATURE_ENUM_MIN || featureType >= SceneFeature::FEATURE_ENUM_MAX) {
         MEDIA_ERR_LOG("CameraSessionNapi::RegisterFeatureDetectionStatusListener scene feature invalid");
@@ -4679,7 +4683,7 @@ void CameraSessionNapi::UnregisterFeatureDetectionStatusListener(
     CHECK_RETURN_ELOG(sceneFeatureDetectionCallback_ == nullptr, "sceneFeatureDetectionCallback_ is null");
     int32_t featureType = SceneFeature::FEATURE_ENUM_MAX;
     CameraNapiParamParser jsParamParser(env, args, featureType);
-    CHECK_RETURN_ELOG(!jsParamParser.IsStatusOk(),
+    CHECK_RETURN_ELOG(!jsParamParser.AssertBusinessStatus(PARAMETER_ERROR, "invalid argument"),
         "CameraSessionNapi::UnregisterFeatureDetectionStatusListener Invalid feature type");
     if (featureType < SceneFeature::FEATURE_ENUM_MIN || featureType >= SceneFeature::FEATURE_ENUM_MAX) {
         MEDIA_ERR_LOG("CameraSessionNapi::UnregisterFeatureDetectionStatusListener scene feature invalid");
@@ -5006,14 +5010,14 @@ napi_value CameraSessionNapi::OnFeatureDetection(napi_env env, napi_callback_inf
 {
     MEDIA_DEBUG_LOG("CameraSessionNapi::OnFeatureDetection is called");
     const std::string eventName = "featureDetection";
-    return ListenerTemplate<CameraSessionNapi>::OnSync(env, info, eventName);
+    return ListenerTemplate<CameraSessionNapi>::OnSyncNumErr(env, info, eventName);
 }
 
 napi_value CameraSessionNapi::OffFeatureDetection(napi_env env, napi_callback_info info)
 {
     MEDIA_DEBUG_LOG("CameraSessionNapi::OffFeatureDetection is called");
     const std::string eventName = "featureDetection";
-    return ListenerTemplate<CameraSessionNapi>::Off(env, info, eventName);
+    return ListenerTemplate<CameraSessionNapi>::OffNumErr(env, info, eventName);
 }
 
 napi_value CameraSessionNapi::OnError(napi_env env, napi_callback_info info)
